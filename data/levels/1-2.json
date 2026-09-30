@@ -1,0 +1,63 @@
+{
+  "$schema": "../schema/level.schema.json",
+  "id": "1-2",
+  "name": "双线夹击",
+  "description": "敌人从两条路线汇合进攻，还有无人机从空中直插蓝门。狙击和术师可以攻击空中单位。",
+  "category": "main",
+  "tiles": [
+    "#############",
+    "S.....^^^^^^#",
+    "#^^^^.^^^^^^#",
+    "#^^^^.......G",
+    "#^^^^.^^^^^^#",
+    "S.....^^^^^^#",
+    "#############"
+  ],
+  "lifePoints": 3,
+  "initialCost": 14,
+  "costRegen": 1,
+  "maxCost": 99,
+  "deployLimit": 7,
+  "squadSize": 12,
+  "roster": [],
+  "seed": 1,
+  "routes": [
+    {
+      "id": "north",
+      "motion": "walk",
+      "checkpoints": [
+        { "x": 0, "y": 1, "wait": 0 },
+        { "x": 12, "y": 3, "wait": 0 }
+      ]
+    },
+    {
+      "id": "south",
+      "motion": "walk",
+      "checkpoints": [
+        { "x": 0, "y": 5, "wait": 0 },
+        { "x": 12, "y": 3, "wait": 0 }
+      ]
+    },
+    {
+      "id": "air",
+      "motion": "fly",
+      "checkpoints": [
+        { "x": 0, "y": 1, "wait": 0 },
+        { "x": 6, "y": 2, "wait": 1 },
+        { "x": 12, "y": 3, "wait": 0 }
+      ]
+    }
+  ],
+  "waves": [
+    { "time": 10, "enemy": "soldier", "route": "north", "count": 3, "interval": 3 },
+    { "time": 18, "enemy": "soldier", "route": "south", "count": 3, "interval": 3 },
+    { "time": 32, "enemy": "caster", "route": "north", "count": 2, "interval": 4 },
+    { "time": 38, "enemy": "drone", "route": "air", "count": 3, "interval": 3 },
+    { "time": 50, "enemy": "hound", "route": "south", "count": 4, "interval": 1.2 },
+    { "time": 62, "enemy": "heavy", "route": "north", "count": 1, "interval": 1 },
+    { "time": 66, "enemy": "heavy", "route": "south", "count": 1, "interval": 1 },
+    { "time": 75, "enemy": "soldier", "route": "north", "count": 3, "interval": 2 },
+    { "time": 75, "enemy": "soldier", "route": "south", "count": 3, "interval": 2 },
+    { "time": 85, "enemy": "drone", "route": "air", "count": 2, "interval": 2 }
+  ]
+}

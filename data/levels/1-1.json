@@ -1,0 +1,39 @@
+{
+  "$schema": "../schema/level.schema.json",
+  "id": "1-1",
+  "name": "初次交锋",
+  "description": "单一路线的教学关。先部署先锋积攒费用，再用近卫和狙击清理敌人。",
+  "category": "main",
+  "tiles": [
+    "###########",
+    "#^^^^^^^^^#",
+    "S.........G",
+    "#^^^^.^^^^#",
+    "###########"
+  ],
+  "lifePoints": 3,
+  "initialCost": 12,
+  "costRegen": 1,
+  "maxCost": 99,
+  "deployLimit": 6,
+  "squadSize": 6,
+  "roster": ["vanguard", "guard", "defender", "sniper", "caster", "medic"],
+  "seed": 1,
+  "routes": [
+    {
+      "id": "main",
+      "motion": "walk",
+      "checkpoints": [
+        { "x": 0, "y": 2, "wait": 0 },
+        { "x": 10, "y": 2, "wait": 0 }
+      ]
+    }
+  ],
+  "waves": [
+    { "time": 8, "enemy": "soldier", "route": "main", "count": 3, "interval": 3 },
+    { "time": 25, "enemy": "hound", "route": "main", "count": 4, "interval": 1.5 },
+    { "time": 40, "enemy": "soldier", "route": "main", "count": 4, "interval": 2.5 },
+    { "time": 55, "enemy": "heavy", "route": "main", "count": 1, "interval": 1 },
+    { "time": 60, "enemy": "soldier", "route": "main", "count": 3, "interval": 2 }
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "$schema": "../schema/operator.schema.json",
+  "id": "shadow",
+  "name": "疾影",
+  "description": "推击手。可快速再部署，能把敌人推回来路。",
+  "class": "specialist",
+  "rarity": 5,
+  "position": "melee",
+  "icon": "gi:fist",
+  "color": "#8a8f9c",
+  "cost": 9,
+  "redeployTime": 18,
+  "blockCount": 2,
+  "hp": 1300,
+  "atk": 520,
+  "def": 220,
+  "res": 0,
+  "attackInterval": 1.2,
+  "attackType": "physical",
+  "targetCount": 1,
+  "canHitAir": false,
+  "range": ["Ox"],
+  "talents": [
+    {
+      "name": "迅捷",
+      "description": "25% 几率闪避物理和法术攻击",
+      "effects": [
+        { "type": "modifyStat", "stat": "dodge", "mode": "add", "value": 0.25, "target": "self" }
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "name": "推击",
+      "description": "对攻击范围内敌人造成 150% 伤害，并将其推回 2 格",
+      "icon": "gi:push",
+      "spType": "auto",
+      "trigger": "manual",
+      "spCost": 20,
+      "initialSp": 8,
+      "duration": 0,
+      "strike": false,
+      "effects": [
+        { "type": "damage", "atkRatio": 1.5, "amount": 0, "target": "enemiesInRange", "excludeTarget": false },
+        { "type": "displace", "distance": 2, "direction": "back", "target": "enemiesInRange" }
+      ]
+    },
+    {
+      "name": "强袭",
+      "description": "下一次攻击造成 180% 伤害并将目标推回 1.2 格",
+      "icon": "gi:punch-blast",
+      "spType": "offensive",
+      "trigger": "auto",
+      "spCost": 5,
+      "initialSp": 0,
+      "duration": 0,
+      "strike": true,
+      "effects": [
+        { "type": "modifyStat", "stat": "atk", "mode": "pct", "value": 0.8, "target": "self" },
+        {
+          "type": "onHit",
+          "chance": 1,
+          "target": "self",
+          "effects": [
+            { "type": "displace", "distance": 1.2, "direction": "back", "target": "target" }
+          ]
+        }
+      ]
+    }
+  ]
+}

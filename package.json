@@ -1,0 +1,31 @@
+{
+  "name": "arknights-like-engine",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx server/index.ts --dev",
+    "dev:static": "vite",
+    "build": "tsc --noEmit && vite build",
+    "start": "npm run build && tsx server/index.ts",
+    "serve": "tsx server/index.ts",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "sim": "tsx scripts/sim.ts",
+    "data:format": "tsx scripts/format-data.ts",
+    "data:check": "tsx scripts/format-data.ts --check"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.3",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.1",
+    "vitest": "^5.0.2"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.129.0",
+    "@fontsource/barlow-condensed": "^5.3.0",
+    "@iconify-json/game-icons": "^1.2.4",
+    "zod": "^4.6.5"
+  }
+}

@@ -1,0 +1,92 @@
+{
+  "$schema": "../schema/operator.schema.json",
+  "id": "artillery",
+  "name": "轰雷",
+  "description": "炮手。射程极远，炮弹会对目标周围造成范围伤害，但无法攻击空中单位。",
+  "class": "sniper",
+  "rarity": 5,
+  "position": "ranged",
+  "icon": "gi:cannon",
+  "color": "#8a9a50",
+  "cost": 24,
+  "redeployTime": 70,
+  "blockCount": 0,
+  "hp": 1500,
+  "atk": 780,
+  "def": 110,
+  "res": 0,
+  "attackInterval": 2.8,
+  "attackType": "physical",
+  "targetCount": 1,
+  "canHitAir": false,
+  "projectileSpeed": 9,
+  "range": ["xxxx", "xxxxx", "Oxxxxx", "xxxxx", "xxxx"],
+  "talents": [
+    {
+      "name": "爆裂",
+      "description": "攻击对目标周围 1.1 格内其他敌人造成同等伤害",
+      "effects": [
+        {
+          "type": "onHit",
+          "chance": 1,
+          "target": "self",
+          "effects": [
+            {
+              "type": "damage",
+              "atkRatio": 1,
+              "amount": 0,
+              "target": "enemiesNearTarget",
+              "radius": 1.1,
+              "excludeTarget": true
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "name": "高爆弹",
+      "description": "15 秒内攻击力 +60%",
+      "icon": "gi:cannon-shot",
+      "spType": "auto",
+      "trigger": "auto",
+      "spCost": 40,
+      "initialSp": 10,
+      "duration": 15,
+      "strike": false,
+      "effects": [
+        { "type": "modifyStat", "stat": "atk", "mode": "pct", "value": 0.6, "target": "self" }
+      ]
+    },
+    {
+      "name": "震撼弹",
+      "description": "10 秒内攻击力 +30%，攻击使命中区域内的敌人眩晕 1 秒",
+      "icon": "gi:bolt-bomb",
+      "spType": "auto",
+      "trigger": "manual",
+      "spCost": 50,
+      "initialSp": 20,
+      "duration": 10,
+      "strike": false,
+      "effects": [
+        { "type": "modifyStat", "stat": "atk", "mode": "pct", "value": 0.3, "target": "self" },
+        {
+          "type": "onHit",
+          "chance": 1,
+          "target": "self",
+          "effects": [
+            {
+              "type": "applyStatus",
+              "status": "stun",
+              "duration": 1,
+              "chance": 1,
+              "target": "enemiesNearTarget",
+              "radius": 1.1
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

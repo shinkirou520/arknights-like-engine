@@ -1,0 +1,56 @@
+{
+  "$schema": "../schema/operator.schema.json",
+  "id": "rainmaker",
+  "name": "春雨",
+  "description": "群体医疗，同时治疗 3 名友军，并让周围友军持续回复生命。",
+  "class": "medic",
+  "rarity": 5,
+  "position": "ranged",
+  "icon": "gi:heavy-rain",
+  "color": "#7fd3c9",
+  "cost": 18,
+  "redeployTime": 70,
+  "blockCount": 0,
+  "hp": 1100,
+  "atk": 300,
+  "def": 90,
+  "res": 15,
+  "attackInterval": 2.85,
+  "attackType": "heal",
+  "targetCount": 3,
+  "canHitAir": false,
+  "projectileSpeed": 10,
+  "range": ["xxx", "Oxxx", "xxx"],
+  "talents": [
+    {
+      "name": "润泽",
+      "description": "攻击范围内友军每秒回复 25 生命",
+      "effects": [
+        { "type": "aura", "stat": "hpRegen", "mode": "add", "value": 25, "target": "alliesInRange" }
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "name": "甘霖",
+      "description": "15 秒内每秒为范围内友军恢复 4% 最大生命",
+      "icon": "gi:healing-shield",
+      "spType": "auto",
+      "trigger": "auto",
+      "spCost": 40,
+      "initialSp": 15,
+      "duration": 15,
+      "strike": false,
+      "effects": [
+        {
+          "type": "periodic",
+          "interval": 1,
+          "immediate": true,
+          "effects": [
+            { "type": "heal", "target": "alliesInRange", "atkRatio": 0, "maxHpRatio": 0.04, "amount": 0 }
+          ]
+        }
+      ]
+    }
+  ]
+}

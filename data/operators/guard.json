@@ -1,0 +1,63 @@
+{
+  "$schema": "../schema/operator.schema.json",
+  "id": "guard",
+  "name": "铁刃",
+  "description": "可靠的近卫干员，攻击有几率造成暴击。",
+  "class": "guard",
+  "rarity": 4,
+  "position": "melee",
+  "icon": "gi:black-knight-helm",
+  "color": "#d05050",
+  "cost": 17,
+  "redeployTime": 60,
+  "blockCount": 2,
+  "hp": 2400,
+  "atk": 640,
+  "def": 360,
+  "res": 0,
+  "attackInterval": 1.2,
+  "attackType": "physical",
+  "targetCount": 1,
+  "canHitAir": false,
+  "range": ["Ox"],
+  "talents": [
+    {
+      "name": "精准",
+      "description": "暴击率 +15%（暴击造成 160% 伤害）",
+      "effects": [
+        { "type": "modifyStat", "stat": "critRate", "mode": "add", "value": 0.15, "target": "self" }
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "name": "强力击",
+      "description": "下一次攻击的攻击力提升至 220%",
+      "icon": "gi:sword-brandish",
+      "spType": "offensive",
+      "trigger": "auto",
+      "spCost": 4,
+      "initialSp": 0,
+      "duration": 0,
+      "strike": true,
+      "effects": [
+        { "type": "modifyStat", "stat": "atk", "mode": "pct", "value": 1.2, "target": "self" }
+      ]
+    },
+    {
+      "name": "旋风斩",
+      "description": "10 秒内同时攻击 3 名敌人，攻击力 +40%",
+      "icon": "gi:whirlwind",
+      "spType": "auto",
+      "trigger": "auto",
+      "spCost": 25,
+      "initialSp": 5,
+      "duration": 10,
+      "strike": false,
+      "effects": [
+        { "type": "modifyStat", "stat": "targetCount", "mode": "add", "value": 2, "target": "self" },
+        { "type": "modifyStat", "stat": "atk", "mode": "pct", "value": 0.4, "target": "self" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,87 @@
+{
+  "$schema": "../schema/operator.schema.json",
+  "id": "flamebrand",
+  "name": "绯焰",
+  "description": "挥舞燃烧之刃的近卫。技能期间攻击转为法术伤害并波及周围。",
+  "class": "guard",
+  "rarity": 6,
+  "position": "melee",
+  "icon": "gi:dripping-sword",
+  "color": "#ff6a3d",
+  "cost": 21,
+  "redeployTime": 70,
+  "blockCount": 2,
+  "hp": 2800,
+  "atk": 720,
+  "def": 380,
+  "res": 10,
+  "attackInterval": 1.25,
+  "attackType": "physical",
+  "targetCount": 1,
+  "canHitAir": false,
+  "range": ["Oxx"],
+  "talents": [
+    {
+      "name": "嗜血",
+      "description": "攻击造成伤害的 10% 转化为生命",
+      "effects": [
+        { "type": "modifyStat", "stat": "lifesteal", "mode": "add", "value": 0.1, "target": "self" }
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "name": "赤炎刃",
+      "description": "15 秒内攻击变为法术伤害，攻击力 +60%，并对目标周围敌人造成 50% 溅射伤害",
+      "icon": "gi:fire-ray",
+      "spType": "auto",
+      "trigger": "manual",
+      "spCost": 30,
+      "initialSp": 15,
+      "duration": 15,
+      "strike": false,
+      "effects": [
+        { "type": "setAttackType", "attackType": "arts" },
+        { "type": "modifyStat", "stat": "atk", "mode": "pct", "value": 0.6, "target": "self" },
+        {
+          "type": "onHit",
+          "chance": 1,
+          "target": "self",
+          "effects": [
+            {
+              "type": "damage",
+              "atkRatio": 0.5,
+              "amount": 0,
+              "damageType": "arts",
+              "target": "enemiesNearTarget",
+              "radius": 1,
+              "excludeTarget": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "焚天",
+      "description": "对攻击范围内所有敌人造成 320% 法术伤害并眩晕 2 秒",
+      "icon": "gi:meteor-impact",
+      "spType": "auto",
+      "trigger": "manual",
+      "spCost": 45,
+      "initialSp": 20,
+      "duration": 0,
+      "strike": false,
+      "effects": [
+        {
+          "type": "damage",
+          "atkRatio": 3.2,
+          "amount": 0,
+          "damageType": "arts",
+          "target": "enemiesInRange",
+          "excludeTarget": false
+        },
+        { "type": "applyStatus", "status": "stun", "duration": 2, "chance": 1, "target": "enemiesInRange" }
+      ]
+    }
+  ]
+}

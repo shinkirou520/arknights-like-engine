@@ -1,0 +1,43 @@
+{
+  "$schema": "../schema/enemy.schema.json",
+  "id": "caster",
+  "name": "术士",
+  "description": "远程法术单位，攻击会侵蚀目标的法术抗性。",
+  "level": "normal",
+  "motion": "walk",
+  "icon": "gi:hood",
+  "color": "#8040a0",
+  "hp": 1500,
+  "atk": 260,
+  "def": 50,
+  "res": 50,
+  "attackInterval": 3,
+  "attackType": "arts",
+  "range": 2.2,
+  "projectileSpeed": 6,
+  "stopToAttack": false,
+  "speed": 0.8,
+  "blockCost": 1,
+  "unblockable": false,
+  "weight": 1,
+  "lifeDamage": 1,
+  "radius": 0.25,
+  "immunities": [],
+  "talents": [
+    {
+      "name": "侵蚀",
+      "description": "攻击使目标法术抗性 -10（5 秒）",
+      "effects": [
+        {
+          "type": "onHit",
+          "chance": 1,
+          "target": "self",
+          "effects": [
+            { "type": "modifyStat", "stat": "res", "mode": "add", "value": -10, "target": "target", "duration": 5 }
+          ]
+        }
+      ]
+    }
+  ],
+  "phases": []
+}

@@ -1,0 +1,600 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "$schema": { "description": "JSON Schema 路径，供编辑器自动补全与校验", "type": "string" },
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,63}$", "description": "唯一 ID，同时也是文件名：小写字母、数字、连字符" },
+    "name": { "type": "string", "minLength": 1, "description": "名称" },
+    "description": { "default": "", "description": "简介", "type": "string" },
+    "level": {
+      "default": "normal",
+      "description": "级别：normal / elite / boss",
+      "type": "string",
+      "enum": ["normal", "elite", "boss"]
+    },
+    "motion": { "default": "walk", "description": "移动方式：walk 地面 / fly 空中", "type": "string", "enum": ["walk", "fly"] },
+    "icon": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200000,
+      "description": "图标：gi:<game-icons 名称>，或 /assets/…、https://…、data:image/… 图片"
+    },
+    "color": { "description": "主题色 #rrggbb", "type": "string" },
+    "hp": { "type": "number", "exclusiveMinimum": 0, "description": "生命上限" },
+    "atk": { "type": "number", "minimum": 0, "description": "攻击力；0 = 不攻击" },
+    "def": { "default": 0, "description": "防御力", "type": "number", "minimum": 0 },
+    "res": { "default": 0, "description": "法术抗性 0–100", "type": "number", "minimum": 0, "maximum": 100 },
+    "attackInterval": { "default": 1.5, "description": "攻击间隔（秒）", "type": "number", "exclusiveMinimum": 0 },
+    "attackType": {
+      "default": "physical",
+      "description": "攻击类型：physical / arts / true",
+      "type": "string",
+      "enum": ["physical", "arts", "true"]
+    },
+    "range": { "default": 0, "description": "攻击半径（格）；0 = 只攻击阻挡自己的干员", "type": "number", "minimum": 0 },
+    "projectileSpeed": { "description": "弹道速度（格/秒）；省略 = 瞬间命中", "type": "number", "exclusiveMinimum": 0 },
+    "stopToAttack": { "default": false, "description": "有目标时停下攻击", "type": "boolean" },
+    "speed": { "type": "number", "minimum": 0, "description": "移动速度（格/秒）" },
+    "blockCost": { "default": 1, "description": "被阻挡时占用干员的阻挡数；0 = 不占用", "type": "integer", "minimum": 0, "maximum": 10 },
+    "unblockable": { "default": false, "description": "无法被阻挡", "type": "boolean" },
+    "weight": {
+      "default": 1,
+      "description": "重量：被推拉的距离 ÷ 重量",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "lifeDamage": {
+      "default": 1,
+      "description": "进入蓝门扣除的生命",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "radius": { "default": 0.25, "description": "体型半径（格）", "type": "number", "exclusiveMinimum": 0, "maximum": 0.5 },
+    "immunities": {
+      "default": [],
+      "description": "免疫：stun / root / silence / slow",
+      "type": "array",
+      "items": { "type": "string", "enum": ["stun", "root", "silence", "slow"] }
+    },
+    "talents": {
+      "default": [],
+      "description": "天赋（出场时生效）",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string", "minLength": 1, "description": "天赋名称" },
+          "description": { "default": "", "description": "天赋说明（须与实际效果一致）", "type": "string" },
+          "effects": {
+            "default": [],
+            "description": "部署 / 出场时施加的效果",
+            "type": "array",
+            "items": { "$ref": "#/$defs/effect" }
+          }
+        },
+        "required": ["name"],
+        "additionalProperties": false
+      }
+    },
+    "phases": {
+      "default": [],
+      "description": "后续阶段（可选，最多 8 个）",
+      "maxItems": 8,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": { "default": "", "description": "阶段名称", "type": "string" },
+          "description": { "default": "", "description": "阶段说明", "type": "string" },
+          "trigger": {
+            "default": "death",
+            "description": "进入条件：death 上一阶段被击倒后复活（回满血）/ hp 生命低于阈值",
+            "type": "string",
+            "enum": ["death", "hp"]
+          },
+          "hpBelow": {
+            "default": 0.5,
+            "description": "trigger 为 hp 时的生命比例阈值",
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "transition": { "default": 2, "description": "转换时间（秒），期间无法被选中、不受伤害、原地不动", "type": "number", "minimum": 0 },
+          "icon": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200000,
+            "description": "图标：gi:<game-icons 名称>，或 /assets/…、https://…、data:image/… 图片"
+          },
+          "color": { "description": "主题色 #rrggbb", "type": "string" },
+          "hp": { "description": "新的生命上限", "type": "number", "exclusiveMinimum": 0 },
+          "atk": { "type": "number", "minimum": 0 },
+          "def": { "type": "number", "minimum": 0 },
+          "res": { "type": "number", "minimum": 0, "maximum": 100 },
+          "attackInterval": { "type": "number", "exclusiveMinimum": 0 },
+          "attackType": { "type": "string", "enum": ["physical", "arts", "true"] },
+          "range": { "type": "number", "minimum": 0 },
+          "projectileSpeed": { "type": "number", "exclusiveMinimum": 0 },
+          "stopToAttack": { "type": "boolean" },
+          "speed": { "type": "number", "minimum": 0 },
+          "immunities": {
+            "description": "替换免疫列表",
+            "type": "array",
+            "items": { "type": "string", "enum": ["stun", "root", "silence", "slow"] }
+          },
+          "talents": {
+            "description": "替换天赋；省略则沿用上一阶段",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": { "type": "string", "minLength": 1, "description": "天赋名称" },
+                "description": { "default": "", "description": "天赋说明（须与实际效果一致）", "type": "string" },
+                "effects": {
+                  "default": [],
+                  "description": "部署 / 出场时施加的效果",
+                  "type": "array",
+                  "items": { "$ref": "#/$defs/effect" }
+                }
+              },
+              "required": ["name"],
+              "additionalProperties": false
+            }
+          },
+          "effects": {
+            "default": [],
+            "description": "进入阶段时执行一次的效果",
+            "type": "array",
+            "items": { "$ref": "#/$defs/effect" }
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": ["id", "name", "hp", "atk", "speed"],
+  "additionalProperties": false,
+  "title": "敌人 Enemy",
+  "$defs": {
+    "effect": {
+      "description": "效果：{ \"type\": 效果类型, ...参数 }",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "type": { "type": "string", "const": "modifyStat" },
+            "stat": {
+              "type": "string",
+              "enum": [
+                "maxHp",
+                "atk",
+                "def",
+                "res",
+                "aspd",
+                "attackInterval",
+                "speed",
+                "blockCount",
+                "targetCount",
+                "spRegen",
+                "hpRegen",
+                "hits",
+                "dodge",
+                "lifesteal",
+                "taunt",
+                "damageTaken",
+                "critRate",
+                "critDamage"
+              ]
+            },
+            "mode": { "default": "pct", "type": "string", "enum": ["add", "pct", "mul"] },
+            "value": { "type": "number" },
+            "target": {
+              "default": "self",
+              "type": "string",
+              "enum": [
+                "self",
+                "target",
+                "alliesInRange",
+                "enemiesInRange",
+                "allAllies",
+                "allEnemies",
+                "enemiesNearTarget",
+                "alliesNearTarget"
+              ]
+            },
+            "radius": { "type": "number", "exclusiveMinimum": 0 },
+            "duration": { "type": "number", "exclusiveMinimum": 0 }
+          },
+          "required": ["type", "stat", "value"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": { "type": "string", "const": "aura" },
+            "stat": {
+              "type": "string",
+              "enum": [
+                "maxHp",
+                "atk",
+                "def",
+                "res",
+                "aspd",
+                "attackInterval",
+                "speed",
+                "blockCount",
+                "targetCount",
+                "spRegen",
+                "hpRegen",
+                "hits",
+                "dodge",
+                "lifesteal",
+                "taunt",
+                "damageTaken",
+                "critRate",
+                "critDamage"
+              ]
+            },
+            "mode": { "default": "pct", "type": "string", "enum": ["add", "pct", "mul"] },
+            "value": { "type": "number" },
+            "target": {
+              "default": "alliesInRange",
+              "type": "string",
+              "enum": [
+                "self",
+                "target",
+                "alliesInRange",
+                "enemiesInRange",
+                "allAllies",
+                "allEnemies",
+                "enemiesNearTarget",
+                "alliesNearTarget"
+              ]
+            },
+            "radius": { "type": "number", "exclusiveMinimum": 0 }
+          },
+          "required": ["type", "stat", "value"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": { "type": "string", "const": "heal" },
+            "target": {
+              "default": "self",
+              "type": "string",
+              "enum": [
+                "self",
+                "target",
+                "alliesInRange",
+                "enemiesInRange",
+                "allAllies",
+                "allEnemies",
+                "enemiesNearTarget",
+                "alliesNearTarget"
+              ]
+            },
+            "radius": { "type": "number", "exclusiveMinimum": 0 },
+            "atkRatio": { "default": 0, "type": "number", "minimum": 0 },
+            "maxHpRatio": { "default": 0, "type": "number", "minimum": 0 },
+            "amount": { "default": 0, "type": "number", "minimum": 0 }
+          },
+          "required": ["type"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": { "type": "string", "const": "damage" },
+            "atkRatio": { "default": 1, "type": "number", "minimum": 0 },
+            "amount": { "default": 0, "type": "number", "minimum": 0 },
+            "damageType": { "type": "string", "enum": ["physical", "arts", "true"] },
+            "target": {
+              "default": "enemiesInRange",
+              "type": "string",
+              "enum": [
+                "self",
+                "target",
+                "alliesInRange",
+                "enemiesInRange",
+                "allAllies",
+                "allEnemies",
+                "enemiesNearTarget",
+                "alliesNearTarget"
+              ]
+            },
+            "radius": { "type": "number", "exclusiveMinimum": 0 },
+            "excludeTarget": { "default": false, "type": "boolean" }
+          },
+          "required": ["type"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": { "type": "string", "const": "chain" },
+            "bounces": { "type": "integer", "minimum": 1, "maximum": 20 },
+            "atkRatio": { "default": 1, "type": "number", "minimum": 0 },
+            "falloff": { "default": 0.85, "type": "number", "minimum": 0, "maximum": 1 },
+            "radius": { "default": 1.8, "type": "number", "exclusiveMinimum": 0 },
+            "damageType": { "type": "string", "enum": ["physical", "arts", "true"] }
+          },
+          "required": ["type", "bounces"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": { "type": "string", "const": "applyStatus" },
+            "status": { "type": "string", "enum": ["stun", "root", "silence"] },
+            "duration": { "type": "number", "exclusiveMinimum": 0 },
+            "chance": { "default": 1, "type": "number", "minimum": 0, "maximum": 1 },
+            "target": {
+              "default": "target",
+              "type": "string",
+              "enum": [
+                "self",
+                "target",
+                "alliesInRange",
+                "enemiesInRange",
+                "allAllies",
+                "allEnemies",
+                "enemiesNearTarget",
+                "alliesNearTarget"
+              ]
+            },
+            "radius": { "type": "number", "exclusiveMinimum": 0 }
+          },
+          "required": ["type", "status", "duration"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": { "type": "string", "const": "shield" },
+            "target": {
+              "default": "self",
+              "type": "string",
+              "enum": [
+                "self",
+                "target",
+                "alliesInRange",
+                "enemiesInRange",
+                "allAllies",
+                "allEnemies",
+                "enemiesNearTarget",
+                "alliesNearTarget"
+              ]
+            },
+            "radius": { "type": "number", "exclusiveMinimum": 0 },
+            "amount": { "default": 0, "type": "number", "minimum": 0 },
+            "atkRatio": { "default": 0, "type": "number", "minimum": 0 },
+            "maxHpRatio": { "default": 0, "type": "number", "minimum": 0 },
+            "duration": { "type": "number", "exclusiveMinimum": 0 }
+          },
+          "required": ["type"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": { "type": "string", "const": "gainCost" },
+            "amount": { "type": "number" }
+          },
+          "required": ["type", "amount"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": { "type": "string", "const": "gainSp" },
+            "amount": { "type": "number" },
+            "target": {
+              "default": "self",
+              "type": "string",
+              "enum": [
+                "self",
+                "target",
+                "alliesInRange",
+                "enemiesInRange",
+                "allAllies",
+                "allEnemies",
+                "enemiesNearTarget",
+                "alliesNearTarget"
+              ]
+            },
+            "radius": { "type": "number", "exclusiveMinimum": 0 }
+          },
+          "required": ["type", "amount"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": { "type": "string", "const": "changeRange" },
+            "range": {
+              "minItems": 1,
+              "type": "array",
+              "items": { "type": "string", "pattern": "^[.xO]*$" },
+              "description": "朝右时的攻击范围：O = 自身所在格，x = 覆盖格，. = 空格"
+            }
+          },
+          "required": ["type", "range"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": { "type": "string", "const": "setAttackType" },
+            "attackType": { "type": "string", "enum": ["physical", "arts", "true", "heal"] }
+          },
+          "required": ["type", "attackType"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": { "type": "string", "const": "displace" },
+            "distance": { "type": "number", "exclusiveMinimum": 0 },
+            "direction": { "default": "back", "type": "string", "enum": ["back", "forward"] },
+            "target": {
+              "default": "target",
+              "type": "string",
+              "enum": [
+                "self",
+                "target",
+                "alliesInRange",
+                "enemiesInRange",
+                "allAllies",
+                "allEnemies",
+                "enemiesNearTarget",
+                "alliesNearTarget"
+              ]
+            },
+            "radius": { "type": "number", "exclusiveMinimum": 0 }
+          },
+          "required": ["type", "distance"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": { "type": "string", "const": "onHit" },
+            "chance": { "default": 1, "type": "number", "minimum": 0, "maximum": 1 },
+            "target": {
+              "default": "self",
+              "type": "string",
+              "enum": [
+                "self",
+                "target",
+                "alliesInRange",
+                "enemiesInRange",
+                "allAllies",
+                "allEnemies",
+                "enemiesNearTarget",
+                "alliesNearTarget"
+              ]
+            },
+            "radius": { "type": "number", "exclusiveMinimum": 0 },
+            "duration": { "type": "number", "exclusiveMinimum": 0 },
+            "effects": {
+              "minItems": 1,
+              "type": "array",
+              "items": { "$ref": "#/$defs/effect" }
+            }
+          },
+          "required": ["type", "effects"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": { "type": "string", "const": "onKill" },
+            "chance": { "default": 1, "type": "number", "minimum": 0, "maximum": 1 },
+            "target": {
+              "default": "self",
+              "type": "string",
+              "enum": [
+                "self",
+                "target",
+                "alliesInRange",
+                "enemiesInRange",
+                "allAllies",
+                "allEnemies",
+                "enemiesNearTarget",
+                "alliesNearTarget"
+              ]
+            },
+            "radius": { "type": "number", "exclusiveMinimum": 0 },
+            "duration": { "type": "number", "exclusiveMinimum": 0 },
+            "effects": {
+              "minItems": 1,
+              "type": "array",
+              "items": { "$ref": "#/$defs/effect" }
+            }
+          },
+          "required": ["type", "effects"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": { "type": "string", "const": "onHurt" },
+            "chance": { "default": 1, "type": "number", "minimum": 0, "maximum": 1 },
+            "target": {
+              "default": "self",
+              "type": "string",
+              "enum": [
+                "self",
+                "target",
+                "alliesInRange",
+                "enemiesInRange",
+                "allAllies",
+                "allEnemies",
+                "enemiesNearTarget",
+                "alliesNearTarget"
+              ]
+            },
+            "radius": { "type": "number", "exclusiveMinimum": 0 },
+            "duration": { "type": "number", "exclusiveMinimum": 0 },
+            "effects": {
+              "minItems": 1,
+              "type": "array",
+              "items": { "$ref": "#/$defs/effect" }
+            }
+          },
+          "required": ["type", "effects"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": { "type": "string", "const": "onDeath" },
+            "chance": { "default": 1, "type": "number", "minimum": 0, "maximum": 1 },
+            "target": {
+              "default": "self",
+              "type": "string",
+              "enum": [
+                "self",
+                "target",
+                "alliesInRange",
+                "enemiesInRange",
+                "allAllies",
+                "allEnemies",
+                "enemiesNearTarget",
+                "alliesNearTarget"
+              ]
+            },
+            "radius": { "type": "number", "exclusiveMinimum": 0 },
+            "duration": { "type": "number", "exclusiveMinimum": 0 },
+            "effects": {
+              "minItems": 1,
+              "type": "array",
+              "items": { "$ref": "#/$defs/effect" }
+            }
+          },
+          "required": ["type", "effects"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": { "type": "string", "const": "periodic" },
+            "interval": { "type": "number", "minimum": 0.1 },
+            "duration": { "type": "number", "exclusiveMinimum": 0 },
+            "immediate": { "default": false, "type": "boolean" },
+            "effects": {
+              "minItems": 1,
+              "type": "array",
+              "items": { "$ref": "#/$defs/effect" }
+            }
+          },
+          "required": ["type", "interval", "effects"],
+          "additionalProperties": false
+        }
+      ]
+    }
+  }
+}

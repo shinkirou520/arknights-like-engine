@@ -1,0 +1,22 @@
+{
+  "squad": [
+    { "id": "vanguard", "skill": 0 }, { "id": "guard", "skill": 1 }, { "id": "defender", "skill": 0 },
+    { "id": "sniper", "skill": 0 }, { "id": "stormcaller", "skill": 0 }, { "id": "frost", "skill": 0 },
+    { "id": "medic", "skill": 0 }, { "id": "artillery", "skill": 0 }
+  ],
+  "steps": [
+    { "time": 0, "action": "deploy", "operator": "vanguard", "x": 7, "y": 4, "dir": "down" },
+    { "time": 0, "action": "deploy", "operator": "sniper", "x": 8, "y": 3, "dir": "down" },
+    { "time": 1, "action": "skill", "operator": "vanguard" },
+    { "time": 1, "action": "deploy", "operator": "stormcaller", "x": 6, "y": 5, "dir": "right" },
+    { "time": 2, "action": "deploy", "operator": "defender", "x": 12, "y": 4, "dir": "up" },
+    { "time": 3, "action": "deploy", "operator": "guard", "x": 12, "y": 3, "dir": "up" },
+    { "time": 4, "action": "deploy", "operator": "medic", "x": 11, "y": 3, "dir": "right" },
+    { "time": 5, "action": "deploy", "operator": "frost", "x": 11, "y": 5, "dir": "up" },
+    { "time": 6, "action": "deploy", "operator": "artillery", "x": 9, "y": 5, "dir": "up" },
+    { "time": 40, "action": "skill", "operator": "vanguard" },
+    { "time": 60, "action": "skill", "operator": "frost" },
+    { "time": 95, "action": "skill", "operator": "frost" },
+    { "time": 110, "action": "skill", "operator": "frost" }
+  ]
+}

@@ -1,0 +1,13 @@
+node_modules
+dist
+data/assets
+data/records.json
+data/snapshots
+
+# 本地密钥与环境配置（API Key 只保存在浏览器中，绝不提交）
+.env
+.env.*
+*.local
+*.pem
+*.key
+*.log

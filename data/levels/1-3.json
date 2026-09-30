@@ -1,0 +1,57 @@
+{
+  "$schema": "../schema/level.schema.json",
+  "id": "1-3",
+  "name": "盘旋之路",
+  "description": "一条迂回的长路。盾卫自带护盾，自爆虫死亡时会爆炸，刺客会闪避攻击——试试范围伤害和真实伤害。",
+  "category": "main",
+  "tiles": [
+    "##############",
+    "S.....^^^^^^^#",
+    "#^^^^.^......#",
+    "#^^^^.^.^^^^.#",
+    "#.....^.^^^^.#",
+    "#.^^^^^.^^^^.#",
+    "#.......^^^^.G",
+    "##############"
+  ],
+  "lifePoints": 3,
+  "initialCost": 15,
+  "costRegen": 1,
+  "maxCost": 99,
+  "deployLimit": 8,
+  "squadSize": 10,
+  "roster": [],
+  "seed": 3,
+  "routes": [
+    {
+      "id": "main",
+      "motion": "walk",
+      "checkpoints": [
+        { "x": 0, "y": 1, "wait": 0 },
+        { "x": 13, "y": 6, "wait": 0 }
+      ]
+    },
+    {
+      "id": "air",
+      "motion": "fly",
+      "checkpoints": [
+        { "x": 0, "y": 1, "wait": 0 },
+        { "x": 7, "y": 3, "wait": 1 },
+        { "x": 13, "y": 6, "wait": 0 }
+      ]
+    }
+  ],
+  "waves": [
+    { "time": 8, "enemy": "soldier", "route": "main", "count": 4, "interval": 3 },
+    { "time": 24, "enemy": "bomber", "route": "main", "count": 3, "interval": 2.5 },
+    { "time": 38, "enemy": "shieldbearer", "route": "main", "count": 2, "interval": 6 },
+    { "time": 45, "enemy": "caster", "route": "main", "count": 2, "interval": 4 },
+    { "time": 55, "enemy": "drone", "route": "air", "count": 3, "interval": 2.5 },
+    { "time": 64, "enemy": "assassin", "route": "main", "count": 3, "interval": 2 },
+    { "time": 80, "enemy": "shaman", "route": "main", "count": 1, "interval": 1 },
+    { "time": 82, "enemy": "shieldbearer", "route": "main", "count": 2, "interval": 4 },
+    { "time": 95, "enemy": "bomber", "route": "main", "count": 4, "interval": 1.5 },
+    { "time": 105, "enemy": "heavy", "route": "main", "count": 2, "interval": 5 },
+    { "time": 110, "enemy": "hound", "route": "main", "count": 5, "interval": 1 }
+  ]
+}

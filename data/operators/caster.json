@@ -1,0 +1,86 @@
+{
+  "$schema": "../schema/operator.schema.json",
+  "id": "caster",
+  "name": "余烬",
+  "description": "操纵火焰的术师，攻击会削弱敌人的法术抗性。",
+  "class": "caster",
+  "rarity": 4,
+  "position": "ranged",
+  "icon": "gi:fire-spell-cast",
+  "color": "#b060d0",
+  "cost": 20,
+  "redeployTime": 70,
+  "blockCount": 0,
+  "hp": 1100,
+  "atk": 620,
+  "def": 90,
+  "res": 20,
+  "attackInterval": 1.6,
+  "attackType": "arts",
+  "targetCount": 1,
+  "canHitAir": true,
+  "projectileSpeed": 10,
+  "range": ["xxx", "Oxxx", "xxx"],
+  "talents": [
+    {
+      "name": "余温",
+      "description": "攻击使目标法术抗性 -10，持续 3 秒",
+      "effects": [
+        {
+          "type": "onHit",
+          "chance": 1,
+          "target": "self",
+          "effects": [
+            { "type": "modifyStat", "stat": "res", "mode": "add", "value": -10, "target": "target", "duration": 3 }
+          ]
+        }
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "name": "焚风",
+      "description": "对攻击范围内所有敌人造成 240% 法术伤害，并使其减速 40%（3 秒）",
+      "icon": "gi:fire-bowl",
+      "spType": "auto",
+      "trigger": "manual",
+      "spCost": 35,
+      "initialSp": 15,
+      "duration": 0,
+      "strike": false,
+      "effects": [
+        {
+          "type": "damage",
+          "atkRatio": 2.4,
+          "amount": 0,
+          "damageType": "arts",
+          "target": "enemiesInRange",
+          "excludeTarget": false
+        },
+        {
+          "type": "modifyStat",
+          "stat": "speed",
+          "mode": "pct",
+          "value": -0.4,
+          "target": "enemiesInRange",
+          "duration": 3
+        }
+      ]
+    },
+    {
+      "name": "炽热",
+      "description": "20 秒内攻击力 +50%，攻击速度 +20",
+      "icon": "gi:fireball",
+      "spType": "auto",
+      "trigger": "auto",
+      "spCost": 30,
+      "initialSp": 10,
+      "duration": 20,
+      "strike": false,
+      "effects": [
+        { "type": "modifyStat", "stat": "atk", "mode": "pct", "value": 0.5, "target": "self" },
+        { "type": "modifyStat", "stat": "aspd", "mode": "add", "value": 20, "target": "self" }
+      ]
+    }
+  ]
+}

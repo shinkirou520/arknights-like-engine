@@ -1,0 +1,67 @@
+{
+  "$schema": "../schema/level.schema.json",
+  "id": "1-4",
+  "name": "破碎者",
+  "description": "首领「破碎者」将从左侧红门出现。它免疫控制，每 9 秒重击地面。保留技能，集中火力。",
+  "category": "main",
+  "tiles": [
+    "#############",
+    "S....^.^....S",
+    "#^^^.^.^.^^^#",
+    "#^^^.....^^^#",
+    "#^^^^^.^^^^^#",
+    "#^^^^^.^^^^^#",
+    "#^^.......^^#",
+    "#^^^^^.^^^^^#",
+    "######G######"
+  ],
+  "lifePoints": 5,
+  "initialCost": 20,
+  "costRegen": 1,
+  "maxCost": 99,
+  "deployLimit": 9,
+  "squadSize": 12,
+  "roster": [],
+  "seed": 4,
+  "routes": [
+    {
+      "id": "west",
+      "motion": "walk",
+      "checkpoints": [
+        { "x": 0, "y": 1, "wait": 0 },
+        { "x": 6, "y": 8, "wait": 0 }
+      ]
+    },
+    {
+      "id": "east",
+      "motion": "walk",
+      "checkpoints": [
+        { "x": 12, "y": 1, "wait": 0 },
+        { "x": 6, "y": 8, "wait": 0 }
+      ]
+    },
+    {
+      "id": "air",
+      "motion": "fly",
+      "checkpoints": [
+        { "x": 12, "y": 1, "wait": 0 },
+        { "x": 6, "y": 8, "wait": 0 }
+      ]
+    }
+  ],
+  "waves": [
+    { "time": 8, "enemy": "soldier", "route": "west", "count": 3, "interval": 3 },
+    { "time": 12, "enemy": "soldier", "route": "east", "count": 3, "interval": 3 },
+    { "time": 28, "enemy": "hound", "route": "west", "count": 4, "interval": 1.2 },
+    { "time": 34, "enemy": "caster", "route": "east", "count": 2, "interval": 4 },
+    { "time": 45, "enemy": "drone", "route": "air", "count": 3, "interval": 2 },
+    { "time": 55, "enemy": "shieldbearer", "route": "west", "count": 1, "interval": 1 },
+    { "time": 58, "enemy": "shaman", "route": "east", "count": 1, "interval": 1 },
+    { "time": 62, "enemy": "assassin", "route": "east", "count": 2, "interval": 2 },
+    { "time": 80, "enemy": "breaker", "route": "west", "count": 1, "interval": 1 },
+    { "time": 85, "enemy": "soldier", "route": "east", "count": 4, "interval": 3 },
+    { "time": 95, "enemy": "bomber", "route": "west", "count": 3, "interval": 2 },
+    { "time": 110, "enemy": "drone", "route": "air", "count": 3, "interval": 2 },
+    { "time": 120, "enemy": "heavy", "route": "east", "count": 1, "interval": 1 }
+  ]
+}

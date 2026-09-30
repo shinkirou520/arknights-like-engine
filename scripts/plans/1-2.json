@@ -1,0 +1,12 @@
+[
+  { "time": 0, "action": "deploy", "operator": "vanguard", "x": 6, "y": 3, "dir": "left" },
+  { "time": 1, "action": "skill", "operator": "vanguard" },
+  { "time": 1, "action": "deploy", "operator": "sniper", "x": 6, "y": 2, "dir": "left" },
+  { "time": 2, "action": "deploy", "operator": "guard", "x": 5, "y": 3, "dir": "left" },
+  { "time": 3, "action": "deploy", "operator": "medic", "x": 7, "y": 4, "dir": "left" },
+  { "time": 4, "action": "deploy", "operator": "caster", "x": 6, "y": 4, "dir": "left" },
+  { "time": 30, "action": "skill", "operator": "vanguard" },
+  { "time": 31, "action": "deploy", "operator": "defender", "x": 7, "y": 3, "dir": "left" },
+  { "time": 60, "action": "skill", "operator": "caster" },
+  { "time": 80, "action": "skill", "operator": "caster" }
+]

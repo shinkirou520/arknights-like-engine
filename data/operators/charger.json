@@ -1,0 +1,70 @@
+{
+  "$schema": "../schema/operator.schema.json",
+  "id": "charger",
+  "name": "疾风",
+  "description": "冲锋手。每击倒一名敌人都能为队伍带来额外费用。",
+  "class": "vanguard",
+  "rarity": 5,
+  "position": "melee",
+  "icon": "gi:running-ninja",
+  "color": "#f0c040",
+  "cost": 12,
+  "redeployTime": 30,
+  "blockCount": 1,
+  "hp": 1500,
+  "atk": 520,
+  "def": 270,
+  "res": 0,
+  "attackInterval": 1,
+  "attackType": "physical",
+  "targetCount": 1,
+  "canHitAir": false,
+  "range": ["Ox"],
+  "talents": [
+    {
+      "name": "冲锋",
+      "description": "击倒敌人时获得 1 点费用",
+      "effects": [
+        {
+          "type": "onKill",
+          "chance": 1,
+          "target": "self",
+          "effects": [
+            { "type": "gainCost", "amount": 1 }
+          ]
+        }
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "name": "突刺",
+      "description": "下一次攻击的攻击力提升至 200%",
+      "icon": "gi:sword-spin",
+      "spType": "offensive",
+      "trigger": "auto",
+      "spCost": 3,
+      "initialSp": 0,
+      "duration": 0,
+      "strike": true,
+      "effects": [
+        { "type": "modifyStat", "stat": "atk", "mode": "pct", "value": 1, "target": "self" }
+      ]
+    },
+    {
+      "name": "疾风连击",
+      "description": "8 秒内攻击速度 +80，攻击力 +30%",
+      "icon": "gi:sprint",
+      "spType": "auto",
+      "trigger": "manual",
+      "spCost": 30,
+      "initialSp": 15,
+      "duration": 8,
+      "strike": false,
+      "effects": [
+        { "type": "modifyStat", "stat": "aspd", "mode": "add", "value": 80, "target": "self" },
+        { "type": "modifyStat", "stat": "atk", "mode": "pct", "value": 0.3, "target": "self" }
+      ]
+    }
+  ]
+}

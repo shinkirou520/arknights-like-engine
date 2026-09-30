@@ -1,0 +1,64 @@
+{
+  "$schema": "../schema/operator.schema.json",
+  "id": "sniper",
+  "name": "鹰眼",
+  "description": "优先射击最接近蓝门的敌人，可攻击空中单位。",
+  "class": "sniper",
+  "rarity": 4,
+  "position": "ranged",
+  "icon": "gi:bowman",
+  "color": "#60b060",
+  "cost": 12,
+  "redeployTime": 70,
+  "blockCount": 0,
+  "hp": 1200,
+  "atk": 520,
+  "def": 120,
+  "res": 0,
+  "attackInterval": 1,
+  "attackType": "physical",
+  "targetCount": 1,
+  "canHitAir": true,
+  "projectileSpeed": 16,
+  "range": ["xxxx", "Oxxx", "xxxx"],
+  "talents": [
+    {
+      "name": "鹰隼之眼",
+      "description": "暴击率 +20%",
+      "effects": [
+        { "type": "modifyStat", "stat": "critRate", "mode": "add", "value": 0.2, "target": "self" }
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "name": "速射",
+      "description": "15 秒内攻击速度 +70",
+      "icon": "gi:arrow-flights",
+      "spType": "auto",
+      "trigger": "auto",
+      "spCost": 30,
+      "initialSp": 12,
+      "duration": 15,
+      "strike": false,
+      "effects": [
+        { "type": "modifyStat", "stat": "aspd", "mode": "add", "value": 70, "target": "self" }
+      ]
+    },
+    {
+      "name": "双重射击",
+      "description": "12 秒内每次攻击射出两箭，攻击力 +10%",
+      "icon": "gi:bow-arrow",
+      "spType": "auto",
+      "trigger": "auto",
+      "spCost": 35,
+      "initialSp": 10,
+      "duration": 12,
+      "strike": false,
+      "effects": [
+        { "type": "modifyStat", "stat": "hits", "mode": "add", "value": 1, "target": "self" },
+        { "type": "modifyStat", "stat": "atk", "mode": "pct", "value": 0.1, "target": "self" }
+      ]
+    }
+  ]
+}

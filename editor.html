@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Cpath d=%22M1 1h14v10l-4 4H1z%22 fill=%22%23ffd23f%22/%3E%3C/svg%3E" />
+    <title>方舟 · 编辑器</title>
+  </head>
+  <body>
+    <div class="backdrop"></div>
+    <div class="editor-shell">
+      <header class="appbar">
+        <a class="logo" href="index.html" style="text-decoration:none;color:inherit">
+          <div class="mark"><img id="logo-icon" alt="" /></div>
+          <div class="title-block sm"><span class="zh">编辑器</span><span class="en">Workshop</span></div>
+        </a>
+        <nav class="tabs" id="tabs">
+          <button data-tab="level"><span class="zh">关卡</span><span class="en">STAGE</span></button>
+          <button data-tab="operator"><span class="zh">干员</span><span class="en">OPERATOR</span></button>
+          <button data-tab="enemy"><span class="zh">敌人</span><span class="en">ENEMY</span></button>
+        </nav>
+        <div class="spacer"></div>
+        <div class="mode" id="mode"><i></i><span></span></div>
+        <button class="btn sm ai-btn" id="btn-ai" title="AI 助手：用自然语言创建和修改干员与敌人"><b>AI</b> 助手</button>
+        <a class="btn sm" href="index.html#/snapshots" target="_blank" title="编辑前可先创建快照，随时一键恢复">快照</a>
+        <a class="btn sm" href="index.html#/manual" target="_blank">说明书</a>
+        <a class="btn sm" href="index.html">返回游戏</a>
+      </header>
+
+      <section class="tab-body" id="tab-level" hidden>
+        <div class="ltoolbar">
+          <select id="load-level"><option value="">载入已有关卡…</option></select>
+          <button id="btn-new" class="btn sm">新建</button>
+          <label class="btn sm">导入<input type="file" id="import" accept=".json,application/json" hidden /></label>
+          <button id="btn-export" class="btn sm">导出 JSON</button>
+          <div class="spacer"></div>
+          <button id="btn-save-level" class="btn sm">保存关卡</button>
+          <button id="btn-play" class="btn primary">试玩 ▶</button>
+        </div>
+        <div class="leditor">
+          <aside class="tools">
+            <h4>工具</h4>
+            <div id="tool-list" class="tool-list"></div>
+            <h4>地图尺寸</h4>
+            <div class="row">
+              <label>宽 <input id="map-w" type="number" min="2" max="40" /></label>
+              <label>高 <input id="map-h" type="number" min="1" max="40" /></label>
+            </div>
+            <button id="btn-resize" class="btn sm">应用尺寸</button>
+            <h4>说明</h4>
+            <ul class="help">
+              <li>地块工具：左键拖动绘制，右键吸取。数字键 1–7 切换工具。</li>
+              <li>路线工具：选中路线后点击地图追加检查点；点击已有检查点删除它。</li>
+              <li>路线终点必须是蓝门 <b>G</b>，地面路线会自动用 A* 寻路。</li>
+              <li>编辑内容会自动保存为草稿；「保存关卡」写入关卡库。</li>
+            </ul>
+          </aside>
+          <main class="canvas-wrap">
+            <canvas id="canvas"></canvas>
+            <div id="coords" class="coords"></div>
+          </main>
+          <aside class="panels">
+            <section><h4>关卡信息</h4><div id="meta-form" class="form"></div></section>
+            <section><h4>路线 <button id="btn-add-route" class="btn sm">+ 路线</button></h4><div id="route-list"></div></section>
+            <section>
+              <h4>波次 <button id="btn-add-wave" class="btn sm">+ 波次</button></h4>
+              <div id="wave-list"></div>
+              <div id="timeline" class="timeline"></div>
+            </section>
+            <section><h4>可用干员 <small class="muted">（不勾选 = 全部可用）</small></h4><div id="roster" class="roster"></div></section>
+            <section><h4>校验</h4><div id="validation" class="validation"></div></section>
+          </aside>
+        </div>
+      </section>
+      <section class="tab-body" id="tab-operator" hidden></section>
+      <section class="tab-body" id="tab-enemy" hidden></section>
+    </div>
+    <script type="module" src="/src/editor/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,48 @@
+{
+  "$schema": "../schema/level.schema.json",
+  "id": "sandbox",
+  "name": "沙盒测试场",
+  "description": "不计入主线的测试关卡：不会结束，敌人进入蓝门不扣生命。左上角的沙盒工具可以补满费用、清除冷却、从指定红门生成任意敌人、清场，并实时统计伤害。",
+  "category": "sandbox",
+  "tiles": [
+    "###############",
+    "#^^^^^^^^^^^^^#",
+    "S.............G",
+    "#^^^^^^^^^^^^^#",
+    "#.............#",
+    "#^^^^^^^^^^^^^#",
+    "S.............G",
+    "#^^^^^^^^^^^^^#",
+    "###############"
+  ],
+  "lifePoints": 99,
+  "initialCost": 99,
+  "costRegen": 5,
+  "maxCost": 99,
+  "deployLimit": 16,
+  "squadSize": 16,
+  "roster": [],
+  "seed": 1,
+  "routes": [
+    {
+      "id": "north",
+      "motion": "walk",
+      "checkpoints": [
+        { "x": 0, "y": 2, "wait": 0 },
+        { "x": 14, "y": 2, "wait": 0 }
+      ]
+    },
+    {
+      "id": "south",
+      "motion": "walk",
+      "checkpoints": [
+        { "x": 0, "y": 6, "wait": 0 },
+        { "x": 14, "y": 6, "wait": 0 }
+      ]
+    }
+  ],
+  "waves": [
+    { "time": 3, "enemy": "training-dummy", "route": "north", "count": 1, "interval": 1 },
+    { "time": 3, "enemy": "training-dummy", "route": "south", "count": 1, "interval": 1 }
+  ]
+}

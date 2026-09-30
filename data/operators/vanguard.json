@@ -1,0 +1,70 @@
+{
+  "$schema": "../schema/operator.schema.json",
+  "id": "vanguard",
+  "name": "晨锋",
+  "description": "稳健的旗手先锋，擅长在开局迅速积攒部署费用。",
+  "class": "vanguard",
+  "rarity": 4,
+  "position": "melee",
+  "icon": "gi:spartan-helmet",
+  "color": "#e0a030",
+  "cost": 10,
+  "redeployTime": 30,
+  "blockCount": 2,
+  "hp": 1400,
+  "atk": 450,
+  "def": 260,
+  "res": 0,
+  "attackInterval": 1.05,
+  "attackType": "physical",
+  "targetCount": 1,
+  "canHitAir": false,
+  "range": ["Ox"],
+  "talents": [
+    {
+      "name": "先锋号角",
+      "description": "部署后立即获得 2 点费用",
+      "effects": [
+        { "type": "gainCost", "amount": 2 }
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "name": "冲锋号令",
+      "description": "立即获得 12 点部署费用",
+      "icon": "gi:flag-objective",
+      "spType": "auto",
+      "trigger": "manual",
+      "spCost": 30,
+      "initialSp": 12,
+      "duration": 0,
+      "strike": false,
+      "effects": [
+        { "type": "gainCost", "amount": 12 }
+      ]
+    },
+    {
+      "name": "战术号令",
+      "description": "14 秒内每秒获得 1 点费用，攻击力 +30%",
+      "icon": "gi:checkered-flag",
+      "spType": "auto",
+      "trigger": "manual",
+      "spCost": 35,
+      "initialSp": 10,
+      "duration": 14,
+      "strike": false,
+      "effects": [
+        {
+          "type": "periodic",
+          "interval": 1,
+          "immediate": false,
+          "effects": [
+            { "type": "gainCost", "amount": 1 }
+          ]
+        },
+        { "type": "modifyStat", "stat": "atk", "mode": "pct", "value": 0.3, "target": "self" }
+      ]
+    }
+  ]
+}

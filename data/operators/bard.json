@@ -1,0 +1,65 @@
+{
+  "$schema": "../schema/operator.schema.json",
+  "id": "bard",
+  "name": "咏唱",
+  "description": "吟游者。持续提升周围友军的攻击力，技能可以为全队回复 SP。",
+  "class": "supporter",
+  "rarity": 4,
+  "position": "ranged",
+  "icon": "gi:lyre",
+  "color": "#e6a7ff",
+  "cost": 12,
+  "redeployTime": 70,
+  "blockCount": 0,
+  "hp": 1000,
+  "atk": 260,
+  "def": 90,
+  "res": 15,
+  "attackInterval": 1.6,
+  "attackType": "arts",
+  "targetCount": 1,
+  "canHitAir": true,
+  "projectileSpeed": 10,
+  "range": ["xxx", "Oxxx", "xxx"],
+  "talents": [
+    {
+      "name": "激昂乐章",
+      "description": "攻击范围内友军攻击力 +10%",
+      "effects": [
+        { "type": "aura", "stat": "atk", "mode": "pct", "value": 0.1, "target": "alliesInRange" }
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "name": "战歌",
+      "description": "15 秒内范围内友军攻击速度 +25，并立即为其回复 5 SP",
+      "icon": "gi:musical-notes",
+      "spType": "auto",
+      "trigger": "manual",
+      "spCost": 30,
+      "initialSp": 10,
+      "duration": 15,
+      "strike": false,
+      "effects": [
+        { "type": "aura", "stat": "aspd", "mode": "add", "value": 25, "target": "alliesInRange" },
+        { "type": "gainSp", "amount": 5, "target": "alliesInRange" }
+      ]
+    },
+    {
+      "name": "鼓舞",
+      "description": "为所有友军回复 10 SP，并获得 5 点费用",
+      "icon": "gi:sparkles",
+      "spType": "auto",
+      "trigger": "manual",
+      "spCost": 40,
+      "initialSp": 15,
+      "duration": 0,
+      "strike": false,
+      "effects": [
+        { "type": "gainSp", "amount": 10, "target": "allAllies" },
+        { "type": "gainCost", "amount": 5 }
+      ]
+    }
+  ]
+}

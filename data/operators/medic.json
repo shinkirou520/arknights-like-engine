@@ -1,0 +1,71 @@
+{
+  "$schema": "../schema/operator.schema.json",
+  "id": "medic",
+  "name": "拂晓",
+  "description": "治疗范围内生命比例最低的友军，并为其附加护盾。",
+  "class": "medic",
+  "rarity": 4,
+  "position": "ranged",
+  "icon": "gi:healing",
+  "color": "#f0f0f0",
+  "cost": 16,
+  "redeployTime": 70,
+  "blockCount": 0,
+  "hp": 1000,
+  "atk": 420,
+  "def": 100,
+  "res": 10,
+  "attackInterval": 2.85,
+  "attackType": "heal",
+  "targetCount": 1,
+  "canHitAir": false,
+  "projectileSpeed": 12,
+  "range": ["xxxx", "Oxxx", "xxxx"],
+  "talents": [
+    {
+      "name": "庇护",
+      "description": "治疗时为目标附加 150 点护盾（5 秒）",
+      "effects": [
+        {
+          "type": "onHit",
+          "chance": 1,
+          "target": "self",
+          "effects": [
+            { "type": "shield", "target": "target", "amount": 150, "atkRatio": 0, "maxHpRatio": 0, "duration": 5 }
+          ]
+        }
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "name": "治疗强化",
+      "description": "10 秒内攻击力 +40%，同时治疗 2 名友军",
+      "icon": "gi:heart-plus",
+      "spType": "auto",
+      "trigger": "auto",
+      "spCost": 25,
+      "initialSp": 5,
+      "duration": 10,
+      "strike": false,
+      "effects": [
+        { "type": "modifyStat", "stat": "atk", "mode": "pct", "value": 0.4, "target": "self" },
+        { "type": "modifyStat", "stat": "targetCount", "mode": "add", "value": 1, "target": "self" }
+      ]
+    },
+    {
+      "name": "急救",
+      "description": "立即为范围内所有友军恢复 40% 最大生命",
+      "icon": "gi:health-increase",
+      "spType": "auto",
+      "trigger": "manual",
+      "spCost": 25,
+      "initialSp": 10,
+      "duration": 0,
+      "strike": false,
+      "effects": [
+        { "type": "heal", "target": "alliesInRange", "atkRatio": 0, "maxHpRatio": 0.4, "amount": 0 }
+      ]
+    }
+  ]
+}

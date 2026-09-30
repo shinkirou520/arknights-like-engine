@@ -1,0 +1,43 @@
+{
+  "$schema": "../schema/enemy.schema.json",
+  "id": "shaman",
+  "name": "萨满",
+  "description": "每 3 秒为周围友军恢复生命。",
+  "level": "elite",
+  "motion": "walk",
+  "icon": "gi:totem-head",
+  "color": "#4ea070",
+  "hp": 1800,
+  "atk": 180,
+  "def": 80,
+  "res": 40,
+  "attackInterval": 2.5,
+  "attackType": "arts",
+  "range": 1.8,
+  "projectileSpeed": 6,
+  "stopToAttack": false,
+  "speed": 0.7,
+  "blockCost": 1,
+  "unblockable": false,
+  "weight": 1,
+  "lifeDamage": 1,
+  "radius": 0.25,
+  "immunities": [],
+  "talents": [
+    {
+      "name": "治愈图腾",
+      "description": "每 3 秒为 1.6 格内的友军恢复 350 生命",
+      "effects": [
+        {
+          "type": "periodic",
+          "interval": 3,
+          "immediate": false,
+          "effects": [
+            { "type": "heal", "target": "alliesInRange", "radius": 1.6, "atkRatio": 0, "maxHpRatio": 0, "amount": 350 }
+          ]
+        }
+      ]
+    }
+  ],
+  "phases": []
+}

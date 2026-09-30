@@ -1,0 +1,79 @@
+{
+  "$schema": "../schema/operator.schema.json",
+  "id": "defender",
+  "name": "磐石",
+  "description": "坚不可摧的重装干员，受到攻击时会反击攻击者。",
+  "class": "defender",
+  "rarity": 5,
+  "position": "melee",
+  "icon": "gi:templar-shield",
+  "color": "#5080d0",
+  "cost": 19,
+  "redeployTime": 70,
+  "blockCount": 3,
+  "hp": 3600,
+  "atk": 380,
+  "def": 680,
+  "res": 10,
+  "attackInterval": 1.2,
+  "attackType": "physical",
+  "targetCount": 1,
+  "canHitAir": false,
+  "range": ["O"],
+  "talents": [
+    {
+      "name": "荆棘甲胄",
+      "description": "受到攻击时对攻击者造成攻击力 30% 的真实伤害",
+      "effects": [
+        {
+          "type": "onHurt",
+          "chance": 1,
+          "target": "self",
+          "effects": [
+            {
+              "type": "damage",
+              "atkRatio": 0.3,
+              "amount": 0,
+              "damageType": "true",
+              "target": "target",
+              "excludeTarget": false
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "name": "坚守",
+      "description": "10 秒内防御力 +60%，每秒回复 120 生命",
+      "icon": "gi:armor-upgrade",
+      "spType": "defensive",
+      "trigger": "auto",
+      "spCost": 12,
+      "initialSp": 4,
+      "duration": 10,
+      "strike": false,
+      "effects": [
+        { "type": "modifyStat", "stat": "def", "mode": "pct", "value": 0.6, "target": "self" },
+        { "type": "modifyStat", "stat": "hpRegen", "mode": "add", "value": 120, "target": "self" }
+      ]
+    },
+    {
+      "name": "不动壁垒",
+      "description": "15 秒内阻挡数 +1，嘲讽等级提升，获得 35% 最大生命值的护盾",
+      "icon": "gi:energy-shield",
+      "spType": "auto",
+      "trigger": "manual",
+      "spCost": 30,
+      "initialSp": 10,
+      "duration": 15,
+      "strike": false,
+      "effects": [
+        { "type": "modifyStat", "stat": "blockCount", "mode": "add", "value": 1, "target": "self" },
+        { "type": "modifyStat", "stat": "taunt", "mode": "add", "value": 10, "target": "self" },
+        { "type": "shield", "target": "self", "amount": 0, "atkRatio": 0, "maxHpRatio": 0.35, "duration": 15 }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,110 @@
+{
+  "$schema": "../schema/enemy.schema.json",
+  "id": "breaker",
+  "name": "破碎者",
+  "description": "巨型机械。免疫眩晕、束缚和减速，每 9 秒重击地面。被击倒后会以「狂怒」形态再次站起。",
+  "level": "boss",
+  "motion": "walk",
+  "icon": "gi:robot-golem",
+  "color": "#6b3b3b",
+  "hp": 32000,
+  "atk": 900,
+  "def": 700,
+  "res": 30,
+  "attackInterval": 3,
+  "attackType": "physical",
+  "range": 0,
+  "stopToAttack": false,
+  "speed": 0.35,
+  "blockCost": 3,
+  "unblockable": false,
+  "weight": 3,
+  "lifeDamage": 3,
+  "radius": 0.45,
+  "immunities": ["stun", "root", "slow"],
+  "talents": [
+    {
+      "name": "震地",
+      "description": "每 9 秒对 1.6 格内的干员造成 700 点伤害并眩晕 2 秒",
+      "effects": [
+        {
+          "type": "periodic",
+          "interval": 9,
+          "immediate": false,
+          "effects": [
+            {
+              "type": "damage",
+              "atkRatio": 0,
+              "amount": 700,
+              "target": "enemiesNearTarget",
+              "radius": 1.6,
+              "excludeTarget": false
+            },
+            {
+              "type": "applyStatus",
+              "status": "stun",
+              "duration": 2,
+              "chance": 1,
+              "target": "enemiesNearTarget",
+              "radius": 1.6
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "phases": [
+    {
+      "name": "狂怒",
+      "description": "核心过载：攻击力与移速提升。",
+      "trigger": "death",
+      "hpBelow": 0.5,
+      "transition": 2.5,
+      "color": "#a02a2a",
+      "hp": 10000,
+      "atk": 1000,
+      "speed": 0.45,
+      "talents": [
+        {
+          "name": "过载震地",
+          "description": "每 9 秒对 1.6 格内的干员造成 800 点伤害并眩晕 1.5 秒",
+          "effects": [
+            {
+              "type": "periodic",
+              "interval": 9,
+              "immediate": false,
+              "effects": [
+                {
+                  "type": "damage",
+                  "atkRatio": 0,
+                  "amount": 800,
+                  "target": "enemiesNearTarget",
+                  "radius": 1.6,
+                  "excludeTarget": false
+                },
+                {
+                  "type": "applyStatus",
+                  "status": "stun",
+                  "duration": 1.5,
+                  "chance": 1,
+                  "target": "enemiesNearTarget",
+                  "radius": 1.6
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "type": "applyStatus",
+          "status": "stun",
+          "duration": 1.5,
+          "chance": 1,
+          "target": "enemiesNearTarget",
+          "radius": 2.2
+        }
+      ]
+    }
+  ]
+}

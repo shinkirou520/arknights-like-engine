@@ -1,0 +1,35 @@
+{
+  "$schema": "../schema/enemy.schema.json",
+  "id": "shieldbearer",
+  "name": "盾卫",
+  "description": "举着大盾的精英单位，自带 1500 点护盾。",
+  "level": "elite",
+  "motion": "walk",
+  "icon": "gi:shield-bash",
+  "color": "#a0703a",
+  "hp": 2600,
+  "atk": 330,
+  "def": 450,
+  "res": 10,
+  "attackInterval": 2.2,
+  "attackType": "physical",
+  "range": 0,
+  "stopToAttack": false,
+  "speed": 0.7,
+  "blockCost": 2,
+  "unblockable": false,
+  "weight": 2,
+  "lifeDamage": 1,
+  "radius": 0.33,
+  "immunities": [],
+  "talents": [
+    {
+      "name": "盾墙",
+      "description": "出场时获得 1500 点护盾",
+      "effects": [
+        { "type": "shield", "target": "self", "amount": 1500, "atkRatio": 0, "maxHpRatio": 0 }
+      ]
+    }
+  ],
+  "phases": []
+}

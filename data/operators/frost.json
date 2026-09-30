@@ -1,0 +1,86 @@
+{
+  "$schema": "../schema/operator.schema.json",
+  "id": "frost",
+  "name": "霜语",
+  "description": "减速辅助。攻击会使敌人减速，技能可以冻结整片区域。",
+  "class": "supporter",
+  "rarity": 5,
+  "position": "ranged",
+  "icon": "gi:ice-spell-cast",
+  "color": "#9ad8ff",
+  "cost": 14,
+  "redeployTime": 70,
+  "blockCount": 0,
+  "hp": 1100,
+  "atk": 330,
+  "def": 100,
+  "res": 20,
+  "attackInterval": 1.9,
+  "attackType": "arts",
+  "targetCount": 1,
+  "canHitAir": true,
+  "projectileSpeed": 9,
+  "range": ["xxx", "Oxxx", "xxx"],
+  "talents": [
+    {
+      "name": "寒霜",
+      "description": "攻击使目标移动速度 -35%（1.2 秒）",
+      "effects": [
+        {
+          "type": "onHit",
+          "chance": 1,
+          "target": "self",
+          "effects": [
+            {
+              "type": "modifyStat",
+              "stat": "speed",
+              "mode": "pct",
+              "value": -0.35,
+              "target": "target",
+              "duration": 1.2
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "name": "冰封",
+      "description": "对攻击范围内所有敌人造成 150% 法术伤害并冻结 3 秒",
+      "icon": "gi:frozen-orb",
+      "spType": "auto",
+      "trigger": "manual",
+      "spCost": 30,
+      "initialSp": 10,
+      "duration": 0,
+      "strike": false,
+      "effects": [
+        {
+          "type": "damage",
+          "atkRatio": 1.5,
+          "amount": 0,
+          "damageType": "arts",
+          "target": "enemiesInRange",
+          "excludeTarget": false
+        },
+        { "type": "applyStatus", "status": "stun", "duration": 3, "chance": 1, "target": "enemiesInRange" }
+      ]
+    },
+    {
+      "name": "霜冻领域",
+      "description": "15 秒内攻击范围内敌人移动速度 -50%，受到的伤害 +15%",
+      "icon": "gi:snowflake-1",
+      "spType": "auto",
+      "trigger": "auto",
+      "spCost": 30,
+      "initialSp": 5,
+      "duration": 15,
+      "strike": false,
+      "effects": [
+        { "type": "aura", "stat": "speed", "mode": "pct", "value": -0.5, "target": "enemiesInRange" },
+        { "type": "aura", "stat": "damageTaken", "mode": "add", "value": 0.15, "target": "enemiesInRange" }
+      ]
+    }
+  ]
+}

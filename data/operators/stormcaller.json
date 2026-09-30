@@ -1,0 +1,79 @@
+{
+  "$schema": "../schema/operator.schema.json",
+  "id": "stormcaller",
+  "name": "雷鸣",
+  "description": "链术师。法术会在敌人之间弹射。",
+  "class": "caster",
+  "rarity": 5,
+  "position": "ranged",
+  "icon": "gi:lightning-helix",
+  "color": "#6aa8ff",
+  "cost": 22,
+  "redeployTime": 70,
+  "blockCount": 0,
+  "hp": 1150,
+  "atk": 560,
+  "def": 90,
+  "res": 20,
+  "attackInterval": 2.3,
+  "attackType": "arts",
+  "targetCount": 1,
+  "canHitAir": true,
+  "projectileSpeed": 14,
+  "range": ["xxx", "Oxxx", "xxx"],
+  "talents": [
+    {
+      "name": "链击",
+      "description": "攻击会弹射到附近 2 名敌人，每次弹射伤害 ×0.85",
+      "effects": [
+        {
+          "type": "onHit",
+          "chance": 1,
+          "target": "self",
+          "effects": [
+            { "type": "chain", "bounces": 2, "atkRatio": 1, "falloff": 0.85, "radius": 1.8 }
+          ]
+        }
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "name": "雷霆",
+      "description": "12 秒内攻击力 +50%，攻击速度 +30",
+      "icon": "gi:lightning-arc",
+      "spType": "auto",
+      "trigger": "auto",
+      "spCost": 35,
+      "initialSp": 10,
+      "duration": 12,
+      "strike": false,
+      "effects": [
+        { "type": "modifyStat", "stat": "atk", "mode": "pct", "value": 0.5, "target": "self" },
+        { "type": "modifyStat", "stat": "aspd", "mode": "add", "value": 30, "target": "self" }
+      ]
+    },
+    {
+      "name": "天罚",
+      "description": "对攻击范围内所有敌人造成 280% 法术伤害并眩晕 1.5 秒",
+      "icon": "gi:lightning-storm",
+      "spType": "auto",
+      "trigger": "manual",
+      "spCost": 45,
+      "initialSp": 20,
+      "duration": 0,
+      "strike": false,
+      "effects": [
+        {
+          "type": "damage",
+          "atkRatio": 2.8,
+          "amount": 0,
+          "damageType": "arts",
+          "target": "enemiesInRange",
+          "excludeTarget": false
+        },
+        { "type": "applyStatus", "status": "stun", "duration": 1.5, "chance": 1, "target": "enemiesInRange" }
+      ]
+    }
+  ]
+}

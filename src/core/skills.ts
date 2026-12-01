@@ -1,5 +1,5 @@
 import type { Battle } from './battle';
-import { operatorTargets } from './combat';
+import { hasOperatorTarget } from './combat';
 import { applyEffects } from './effects';
 import type { OperatorUnit } from './units';
 
@@ -19,7 +19,7 @@ export function tickSkill(b: Battle, op: OperatorUnit, dt: number): void {
     op.sp = Math.min(skill.spCost, op.sp + op.stats.get('spRegen') * dt);
   }
   if (skill.trigger === 'auto' && !skill.strike && op.skillReady && !op.hasStatus('silence') && !op.hasStatus('stun')) {
-    if (operatorTargets(op, b.enemies, b.operators).length > 0) activateSkill(b, op);
+    if (hasOperatorTarget(op, b.enemies, b.operators)) activateSkill(b, op);
   }
 }
 

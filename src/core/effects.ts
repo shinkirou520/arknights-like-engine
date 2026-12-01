@@ -66,10 +66,18 @@ export function validateEffect(spec: EffectSpec, prefix = ''): string[] {
 
 export function applyEffects(ctx: EffectContext, specs: EffectSpec[]): void {
   if (ctx.depth > MAX_DEPTH) return;
+  const cache = ctx.battle.effectCache;
   for (const spec of specs) {
-    const h = registry.get(spec.type);
-    if (!h) throw new Error(`unknown effect type "${spec.type}"`);
-    h.apply(ctx, h.schema.parse(spec));
+    // Validating + defaulting through zod is by far the most expensive part of an effect, and
+    // the same spec objects fire over and over (hooks, auras, periodic timers): parse once.
+    let entry = cache.get(spec);
+    if (!entry) {
+      const h = registry.get(spec.type);
+      if (!h) throw new Error(`unknown effect type "${spec.type}"`);
+      entry = { apply: h.apply as (ctx: unknown, params: unknown) => void, params: h.schema.parse(spec) };
+      cache.set(spec, entry);
+    }
+    entry.apply(ctx, entry.params);
   }
 }
 

@@ -41,6 +41,7 @@ export interface DeploySlot {
 export type BattleStatus = 'running' | 'won' | 'lost';
 
 export const talentSource = (u: Unit) => `talent:${u.uid}`;
+const NO_HOOKS: Hook[] = [];
 const isTalentSource = (source: string) => source.startsWith('talent:');
 
 export class Battle {
@@ -57,6 +58,12 @@ export class Battle {
   kills = 0;
   leaked = 0;
   status: BattleStatus = 'running';
+
+  /**
+   * Parsed effect parameters per spec object. Specs are immutable during a battle, so each one is
+   * validated and defaulted once instead of on every hit, pulse and timer firing.
+   */
+  readonly effectCache = new WeakMap<object, { apply(ctx: unknown, params: unknown): void; params: unknown }>();
 
   private events: BattleEvent[] = [];
   private nextUid = 1;
@@ -101,7 +108,9 @@ export class Battle {
   }
 
   get deployedCount(): number {
-    return this.operators.filter((o) => o.alive).length;
+    let n = 0;
+    for (const o of this.operators) if (o.alive) n++;
+    return n;
   }
 
   /** Sandbox levels never end and never lose life; they exist for testing. */
@@ -220,14 +229,13 @@ export class Battle {
     for (const s of this.slots) if (s.cooldown > 0) s.cooldown = Math.max(0, s.cooldown - DT);
 
     let buffsChanged = false;
-    for (const u of this.liveUnits()) buffsChanged = u.tickStatuses(DT) || buffsChanged;
+    for (const u of this.operators) if (u.alive && u.tickStatuses(DT)) buffsChanged = true;
+    for (const u of this.enemies) if (u.alive && u.tickStatuses(DT)) buffsChanged = true;
     if (buffsChanged) this.refreshBlocks();
-    for (const u of this.liveUnits()) {
-      const regen = u.stats.get('hpRegen');
-      if (regen > 0) this.heal(u, regen * DT, false);
-      if (u.hp > u.maxHp) u.hp = u.maxHp;
-    }
-    this.runTimers();
+    for (const u of this.operators) if (u.alive) this.regen(u);
+    for (const u of this.enemies) if (u.alive) this.regen(u);
+    this.runTimers(this.operators);
+    this.runTimers(this.enemies);
 
     for (const op of this.operators) if (op.alive) tickSkill(this, op, DT);
 
@@ -251,9 +259,10 @@ export class Battle {
     return this.status;
   }
 
-  private *liveUnits(): Iterable<Unit> {
-    for (const o of this.operators) if (o.alive) yield o;
-    for (const e of this.enemies) if (e.alive) yield e;
+  private regen(u: Unit): void {
+    const regen = u.stats.get('hpRegen');
+    if (regen > 0) this.heal(u, regen * DT, false);
+    if (u.hp > u.maxHp) u.hp = u.maxHp;
   }
 
   private applyTalents(u: Unit): void {
@@ -262,21 +271,28 @@ export class Battle {
     }
   }
 
-  private runTimers(): void {
-    for (const u of [...this.liveUnits()]) {
-      if (!u.timers.length) continue;
+  private runTimers(units: readonly Unit[]): void {
+    // Unit lists only change in cleanup(), never while effects run, so no copies are needed.
+    for (let i = 0, n = units.length; i < n; i++) {
+      const u = units[i];
+      if (!u.alive || !u.timers.length) continue;
       const frozen = u.side === 'enemy' && u.untargetable;
-      for (const t of [...u.timers]) {
+      // Effects may replace u.timers (source removal) or append to it; walk the list as it was.
+      const list = u.timers;
+      let expired = false;
+      for (let j = 0, m = list.length; j < m; j++) {
+        const t = list[j];
         t.remaining -= DT;
+        if (t.remaining <= 1e-9) expired = true;
         // Silence shuts down talent abilities; transforming enemies pause everything.
-        if (frozen || (u.hasStatus('silence') && isTalentSource(t.source))) continue;
+        if (frozen || (isTalentSource(t.source) && u.hasStatus('silence'))) continue;
         t.acc += DT;
         while (t.acc >= t.interval - 1e-9 && u.alive) {
           t.acc -= t.interval;
           applyEffects({ battle: this, caster: u, source: t.source, depth: 0 }, t.effects);
         }
       }
-      u.timers = u.timers.filter((t) => t.remaining > 1e-9);
+      if (expired || u.timers !== list) u.timers = u.timers.filter((t) => t.remaining > 1e-9);
     }
   }
 
@@ -381,7 +397,7 @@ export class Battle {
         const wp = e.path[e.next];
         const dx = wp.x - e.x;
         const dy = wp.y - e.y;
-        const dist = Math.hypot(dx, dy);
+        const dist = Math.sqrt(dx * dx + dy * dy);
         if (dist <= budget) {
           e.x = wp.x;
           e.y = wp.y;
@@ -485,7 +501,7 @@ export class Battle {
   private attack(from: Unit, targets: Unit[], kind: AttackType, speed?: number): void {
     const baseAtk = from.stats.get('atk');
     const hits = Math.max(1, Math.round(from.stats.get('hits')));
-    const hooks = from.hooks.filter((h) => h.trigger === 'hit');
+    const hooks = this.hooksOf(from, 'hit');
     const critRate = from.stats.get('critRate');
     for (const to of targets) {
       for (let i = 0; i < hits; i++) {
@@ -555,7 +571,7 @@ export class Battle {
       }
       const dx = p.target.px - p.x;
       const dy = p.target.py - p.y;
-      const dist = Math.hypot(dx, dy);
+      const dist = Math.sqrt(dx * dx + dy * dy);
       const step = p.speed * DT;
       if (dist <= step) {
         p.x = p.target.px;
@@ -579,6 +595,7 @@ export class Battle {
   }
 
   private hooksOf(u: Unit, trigger: HookTrigger): Hook[] {
+    if (!u.hooks.length) return NO_HOOKS;
     return u.hooks.filter((h) => h.trigger === trigger);
   }
 
@@ -699,9 +716,8 @@ export class Battle {
 
   /** Undo everything a source (skill activation, talent, strike…) applied to any unit. */
   removeSource(source: string): void {
-    for (const u of this.liveUnits()) {
-      if (u.removeSource(source) && u.side === 'operator') u.recomputeRange();
-    }
+    for (const u of this.operators) if (u.alive && u.removeSource(source)) u.recomputeRange();
+    for (const u of this.enemies) if (u.alive) u.removeSource(source);
     this.refreshBlocks();
   }
 
@@ -724,13 +740,15 @@ export class Battle {
   }
 
   private cleanup(): void {
-    for (const op of [...this.operators]) if (!op.alive) this.removeOperator(op);
-    const dead = this.enemies.filter((e) => !e.alive);
-    for (const e of dead) {
-      this.unblock(e);
-      if (e.def.talents.length) this.removeSource(talentSource(e));
+    if (this.operators.some((o) => !o.alive)) for (const op of this.operators.filter((o) => !o.alive)) this.removeOperator(op);
+    if (this.enemies.some((e) => !e.alive)) {
+      const dead = this.enemies.filter((e) => !e.alive);
+      for (const e of dead) {
+        this.unblock(e);
+        if (e.def.talents.length) this.removeSource(talentSource(e));
+      }
+      this.enemies = this.enemies.filter((e) => e.alive);
     }
-    if (dead.length) this.enemies = this.enemies.filter((e) => e.alive);
     if (this.projectiles.some((p) => p.done)) this.projectiles = this.projectiles.filter((p) => !p.done);
   }
 

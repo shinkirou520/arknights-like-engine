@@ -12,6 +12,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "sim": "tsx scripts/sim.ts",
+    "bench": "tsx scripts/bench.ts",
     "data:format": "tsx scripts/format-data.ts",
     "data:check": "tsx scripts/format-data.ts --check"
   },

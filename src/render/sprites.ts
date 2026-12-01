@@ -8,6 +8,8 @@ import { CLASS_GLYPH } from './theme';
  */
 const cache = new Map<string, HTMLCanvasElement>();
 let cacheVersion = -1;
+/** Window resizes change every sprite size; drop the lot rather than grow without bound. */
+const MAX_SPRITES = 800;
 
 function cached(key: string, w: number, h: number, paint: (ctx: CanvasRenderingContext2D) => void): HTMLCanvasElement {
   if (cacheVersion !== images.version) {
@@ -16,6 +18,7 @@ function cached(key: string, w: number, h: number, paint: (ctx: CanvasRenderingC
   }
   let c = cache.get(key);
   if (!c) {
+    if (cache.size >= MAX_SPRITES) cache.clear();
     c = document.createElement('canvas');
     c.width = Math.max(1, Math.ceil(w));
     c.height = Math.max(1, Math.ceil(h));
@@ -23,6 +26,71 @@ function cached(key: string, w: number, h: number, paint: (ctx: CanvasRenderingC
     cache.set(key, c);
   }
   return c;
+}
+
+/** Image-independent sprites (glows) survive icon loads. */
+const plain = new Map<string, HTMLCanvasElement>();
+function cachedPlain(key: string, w: number, h: number, paint: (ctx: CanvasRenderingContext2D) => void): HTMLCanvasElement {
+  let c = plain.get(key);
+  if (!c) {
+    if (plain.size >= MAX_SPRITES) plain.clear();
+    c = document.createElement('canvas');
+    c.width = Math.max(1, Math.ceil(w));
+    c.height = Math.max(1, Math.ceil(h));
+    paint(c.getContext('2d')!);
+    plain.set(key, c);
+  }
+  return c;
+}
+
+/**
+ * Soft radial glow of radius `r` (sprite is 2r × 2r): white core → `color` → transparent.
+ * Replaces per-frame createRadialGradient for projectiles and gates.
+ */
+export function glowSprite(color: string, r: number, core = 0.35, coreColor = '#ffffff'): HTMLCanvasElement {
+  const R = Math.max(2, Math.round(r));
+  return cachedPlain(`glow|${color}|${R}|${core}|${coreColor}`, R * 2, R * 2, (ctx) => {
+    const g = ctx.createRadialGradient(R, R, 0, R, R, R);
+    if (core > 0) {
+      g.addColorStop(0, coreColor);
+      g.addColorStop(core, color);
+    } else g.addColorStop(0, color);
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, R * 2, R * 2);
+  });
+}
+
+/**
+ * A sprite with a blurred halo baked in (instead of `shadowBlur` on every frame, which is one of
+ * the slowest canvas operations). The result is padded by `blur` on each side.
+ */
+export function haloSprite(src: HTMLCanvasElement, color: string, blur: number): HTMLCanvasElement {
+  const b = Math.max(1, Math.round(blur));
+  const key = `halo|${spriteId(src)}|${color}|${b}`;
+  return cached(key, src.width + b * 2, src.height + b * 2, (ctx) => {
+    ctx.shadowColor = color;
+    ctx.shadowBlur = b;
+    ctx.drawImage(src, b, b);
+  });
+}
+
+/** The sprite's silhouette filled with one colour (hit flashes, stun / slow tints). */
+export function tintSprite(src: HTMLCanvasElement, color: string): HTMLCanvasElement {
+  return cached(`tint|${spriteId(src)}|${color}`, src.width, src.height, (ctx) => {
+    ctx.drawImage(src, 0, 0);
+    ctx.globalCompositeOperation = 'source-in';
+    ctx.fillStyle = color;
+    ctx.fillRect(0, 0, src.width, src.height);
+  });
+}
+
+const ids = new WeakMap<HTMLCanvasElement, number>();
+let nextId = 1;
+function spriteId(c: HTMLCanvasElement): number {
+  let id = ids.get(c);
+  if (!id) ids.set(c, (id = nextId++));
+  return id;
 }
 
 export function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number): void {

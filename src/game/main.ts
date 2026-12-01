@@ -4,7 +4,7 @@ import { getSource } from '../data/source';
 import { h } from '../ui/dom';
 import type { App, Screen } from './app';
 import { archiveScreen } from './screens/archive';
-import { battleScreen } from './screens/battle';
+import { battleScreen } from './screens/battle/index';
 import { homeScreen } from './screens/home';
 import { manualScreen } from './screens/manual';
 import { snapshotScreen } from './screens/snapshots';

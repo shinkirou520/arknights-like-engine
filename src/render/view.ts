@@ -28,9 +28,26 @@ export class View {
    */
   layout(canvas: HTMLCanvasElement, gridW: number, gridH: number, pad: [number, number, number, number] = [12, 12, 12, 12]): void {
     const rect = canvas.getBoundingClientRect();
-    this.dpr = Math.min(2, window.devicePixelRatio || 1);
-    const w = Math.max(1, Math.round(rect.width * this.dpr));
-    const h = Math.max(1, Math.round(rect.height * this.dpr));
+    this.layoutSize(canvas, rect.width, rect.height, gridW, gridH, pad);
+  }
+
+  /**
+   * Same as `layout`, with the canvas' CSS size supplied by the caller (e.g. from a
+   * ResizeObserver) so no layout has to be forced. `maxDpr` caps the backing-store resolution:
+   * fill rate is the main rendering cost on high-DPI phones.
+   */
+  layoutSize(
+    canvas: HTMLCanvasElement,
+    cssW: number,
+    cssH: number,
+    gridW: number,
+    gridH: number,
+    pad: [number, number, number, number] = [12, 12, 12, 12],
+    maxDpr = 2,
+  ): void {
+    this.dpr = Math.min(maxDpr, window.devicePixelRatio || 1);
+    const w = Math.max(1, Math.round(cssW * this.dpr));
+    const h = Math.max(1, Math.round(cssH * this.dpr));
     if (canvas.width !== w || canvas.height !== h) {
       canvas.width = w;
       canvas.height = h;

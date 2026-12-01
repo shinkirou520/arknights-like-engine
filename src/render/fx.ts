@@ -14,6 +14,71 @@ type Particle =
 
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 
+/** Hard cap on live particles; beyond SPARK_BUDGET new sparks are skipped (numbers still show). */
+const MAX_ITEMS = 1400;
+const SPARK_BUDGET = 900;
+
+/**
+ * Rendered damage / heal numbers. Text rasterisation is one of the most expensive canvas calls
+ * and the same numbers repeat constantly (same attacker, same target type), so each
+ * (text, colour, size) is drawn once into a small canvas and blitted afterwards. LRU-bounded.
+ */
+const textCache = new Map<string, HTMLCanvasElement>();
+const TEXT_CACHE_MAX = 500;
+if (typeof document !== 'undefined') document.fonts?.addEventListener?.('loadingdone', () => textCache.clear());
+
+function textSprite(text: string, color: string, px: number): HTMLCanvasElement {
+  const key = `${px}|${color}|${text}`;
+  const hit = textCache.get(key);
+  if (hit) {
+    textCache.delete(key);
+    textCache.set(key, hit);
+    return hit;
+  }
+  const c = document.createElement('canvas');
+  const g = c.getContext('2d')!;
+  const font = `700 ${px}px 'Barlow Condensed', 'Noto Sans SC', sans-serif`;
+  g.font = font;
+  const lw = Math.max(2, px * 0.16);
+  c.width = Math.ceil(g.measureText(text).width + lw * 2 + 4);
+  c.height = Math.ceil(px * 1.25 + lw * 2);
+  g.font = font;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.lineJoin = 'round';
+  g.lineWidth = lw;
+  g.strokeStyle = 'rgba(0,0,0,0.85)';
+  g.strokeText(text, c.width / 2, c.height / 2);
+  g.fillStyle = color;
+  g.fillText(text, c.width / 2, c.height / 2);
+  if (textCache.size >= TEXT_CACHE_MAX) textCache.delete(textCache.keys().next().value!);
+  textCache.set(key, c);
+  return c;
+}
+
+/** Vertical light column (skill / deploy / phase), cached per colour and tile size. */
+const columnCache = new Map<string, HTMLCanvasElement>();
+function columnSprite(color: string, w: number, h: number): HTMLCanvasElement {
+  const W = Math.max(2, Math.round(w));
+  const H = Math.max(2, Math.round(h));
+  const key = `${color}|${W}|${H}`;
+  let c = columnCache.get(key);
+  if (!c) {
+    if (columnCache.size > 64) columnCache.clear();
+    c = document.createElement('canvas');
+    c.width = W;
+    c.height = H;
+    const g = c.getContext('2d')!;
+    const grad = g.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, 'rgba(255,255,255,0)');
+    grad.addColorStop(1, color);
+    g.fillStyle = grad;
+    g.fillRect(0, 0, W, H);
+    columnCache.set(key, c);
+  }
+  return c;
+}
+
 /**
  * Short-lived visual effects driven by battle events, in world coordinates.
  * Ages in (scaled) battle time so pausing freezes them.
@@ -51,7 +116,7 @@ export class Fx {
             life: e.crit ? 1 : 0.8,
             rise: 0.55,
           });
-          for (let i = 0; i < (e.crit ? 10 : 5); i++) {
+          for (let i = 0; i < (e.crit ? 10 : 5) && this.items.length < SPARK_BUDGET; i++) {
             const a = rand(0, Math.PI * 2);
             const sp = rand(1.2, 3);
             this.items.push({ k: 'spark', x: e.x, y: e.y, z: z - 0.35, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.6, vz: rand(0.5, 2), color, age: 0, life: rand(0.18, 0.32) });
@@ -67,7 +132,7 @@ export class Fx {
           break;
         case 'heal':
           this.items.push({ k: 'text', x: e.x, y: e.y, z: zOf(e.x, e.y) + 0.8, text: `+${Math.round(e.amount)}`, color: KIND_COLOR.heal, size: 0.95, age: 0, life: 0.8, rise: 0.5 });
-          for (let i = 0; i < 4; i++) {
+          for (let i = 0; i < 4 && this.items.length < SPARK_BUDGET; i++) {
             this.items.push({ k: 'spark', x: e.x + rand(-0.25, 0.25), y: e.y, z: zOf(e.x, e.y) + 0.2, vx: 0, vy: 0, vz: rand(0.8, 1.6), color: KIND_COLOR.heal, age: 0, life: rand(0.4, 0.7) });
           }
           break;
@@ -99,7 +164,7 @@ export class Fx {
           const z = zOf(e.x, e.y) + 0.35;
           const color = e.side === 'enemy' ? '#ff6b6b' : '#9ad1ff';
           this.items.push({ k: 'ring', x: e.x, y: e.y, z: zOf(e.x, e.y), color, r0: 0.1, r1: 0.7, age: 0, life: 0.45, width: 0.06 });
-          for (let i = 0; i < 12; i++) {
+          for (let i = 0; i < 12 && this.items.length < SPARK_BUDGET; i++) {
             const a = rand(0, Math.PI * 2);
             const sp = rand(0.8, 2.2);
             this.items.push({ k: 'spark', x: e.x, y: e.y, z, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.6, vz: rand(0.5, 2.5), color, age: 0, life: rand(0.3, 0.6) });
@@ -163,19 +228,27 @@ export class Fx {
           break;
       }
     }
+    if (this.items.length > MAX_ITEMS) this.items.splice(0, this.items.length - MAX_ITEMS);
   }
 
   update(dt: number): void {
-    for (const p of this.items) {
+    if (dt <= 0 && !this.flashes.size) return;
+    // Age and compact in place (no new array per frame).
+    const items = this.items;
+    let w = 0;
+    for (let i = 0; i < items.length; i++) {
+      const p = items[i];
       p.age += dt;
+      if (p.age >= p.life) continue;
       if (p.k === 'spark') {
         p.x += p.vx * dt;
         p.y += p.vy * dt;
         p.z += p.vz * dt;
         p.vz -= 6 * dt;
       }
+      items[w++] = p;
     }
-    this.items = this.items.filter((p) => p.age < p.life);
+    items.length = w;
     for (const [uid, t] of this.flashes) {
       if (t - dt <= 0) this.flashes.delete(uid);
       else this.flashes.set(uid, t - dt);
@@ -193,42 +266,40 @@ export class Fx {
     this.bossWarning = 0;
   }
 
+  get count(): number {
+    return this.items.length;
+  }
+
+  /**
+   * Draw every particle. Sparks are batched into one path per colour and fade level, and numbers
+   * are cached sprites drawn last so they stay readable on top of everything else.
+   */
   draw(ctx: CanvasRenderingContext2D, v: View): void {
     const t = v.tile;
-    for (const p of this.items) {
+    const items = this.items;
+    if (!items.length) return;
+    const sparks = this.sparkBatches;
+    for (const arr of sparks.values()) arr.length = 0;
+    let texts = 0;
+
+    for (const p of items) {
       const f = p.age / p.life;
-      ctx.save();
       switch (p.k) {
-        case 'text': {
-          const ease = 1 - (1 - f) * (1 - f);
-          ctx.globalAlpha = f < 0.7 ? 1 : 1 - (f - 0.7) / 0.3;
-          const px = Math.round(t * 0.3 * p.size * (f < 0.12 ? 1 + (0.12 - f) * 3 : 1));
-          ctx.font = `700 ${px}px 'Barlow Condensed', 'Noto Sans SC', sans-serif`;
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          const x = v.sx(p.x);
-          const y = v.sy(p.y, p.z + ease * p.rise);
-          ctx.lineWidth = Math.max(2, px * 0.16);
-          ctx.strokeStyle = 'rgba(0,0,0,0.85)';
-          ctx.strokeText(p.text, x, y);
-          ctx.fillStyle = p.color;
-          ctx.fillText(p.text, x, y);
+        case 'text':
+          texts++;
           break;
-        }
         case 'spark': {
-          ctx.globalCompositeOperation = 'lighter';
-          ctx.globalAlpha = 1 - f;
-          ctx.strokeStyle = p.color;
-          ctx.lineWidth = Math.max(1, t * 0.03);
+          // Four fade levels are indistinguishable from continuous alpha at this size.
+          const key = `${p.color}|${Math.ceil((1 - f) * 4)}`;
+          let arr = sparks.get(key);
+          if (!arr) sparks.set(key, (arr = []));
           const x = v.sx(p.x);
           const y = v.sy(p.y, p.z);
-          ctx.beginPath();
-          ctx.moveTo(x, y);
-          ctx.lineTo(x - p.vx * t * 0.04, y - (p.vy * DEPTH - p.vz) * t * 0.04);
-          ctx.stroke();
+          arr.push(x, y, x - p.vx * t * 0.04, y - (p.vy * DEPTH - p.vz) * t * 0.04);
           break;
         }
         case 'slash': {
+          ctx.save();
           ctx.globalCompositeOperation = 'lighter';
           ctx.globalAlpha = 1 - f;
           ctx.translate(v.sx(p.x), v.sy(p.y, p.z));
@@ -240,6 +311,7 @@ export class Fx {
           const start = -1.1 + f * 0.9;
           ctx.arc(-t * 0.25, 0, t * 0.42, start, start + 1.2);
           ctx.stroke();
+          ctx.restore();
           break;
         }
         case 'ring': {
@@ -258,24 +330,30 @@ export class Fx {
           const y = v.sy(p.y, p.z);
           const w = t * 0.55 * (1 - f * 0.6);
           const hgt = t * 2.4;
-          const g = ctx.createLinearGradient(0, y - hgt, 0, y);
-          g.addColorStop(0, 'rgba(255,255,255,0)');
-          g.addColorStop(1, p.color);
           ctx.globalAlpha = (1 - f) * 0.55;
-          ctx.fillStyle = g;
-          ctx.fillRect(x - w / 2, y - hgt, w, hgt);
+          ctx.drawImage(columnSprite(p.color, t * 0.55, hgt), x - w / 2, y - hgt, w, hgt);
+          ctx.globalCompositeOperation = 'source-over';
           break;
         }
         case 'bolt': {
           ctx.globalCompositeOperation = 'lighter';
-          ctx.globalAlpha = Math.random() < 0.25 ? 0.4 : 1 - f;
           ctx.strokeStyle = p.color;
-          ctx.shadowColor = p.color;
-          ctx.shadowBlur = t * 0.3;
-          ctx.lineWidth = Math.max(1.5, t * 0.04);
+          ctx.lineJoin = 'round';
           ctx.beginPath();
-          p.pts.forEach((q, i) => (i ? ctx.lineTo(v.sx(q.x), v.sy(q.y, p.z)) : ctx.moveTo(v.sx(q.x), v.sy(q.y, p.z))));
+          for (let i = 0; i < p.pts.length; i++) {
+            const q = p.pts[i];
+            if (i) ctx.lineTo(v.sx(q.x), v.sy(q.y, p.z));
+            else ctx.moveTo(v.sx(q.x), v.sy(q.y, p.z));
+          }
+          // Wide faint stroke + thin bright one: a glow without shadowBlur.
+          const a = Math.random() < 0.25 ? 0.4 : 1 - f;
+          ctx.globalAlpha = a * 0.35;
+          ctx.lineWidth = Math.max(4, t * 0.14);
           ctx.stroke();
+          ctx.globalAlpha = a;
+          ctx.lineWidth = Math.max(1.5, t * 0.04);
+          ctx.stroke();
+          ctx.globalCompositeOperation = 'source-over';
           break;
         }
         case 'streak': {
@@ -294,10 +372,47 @@ export class Fx {
           ctx.globalAlpha = (1 - f) * 0.7;
           ctx.fillStyle = p.color;
           ctx.fillRect(v.sx(p.x), v.sy(p.y), t, v.depth);
+          ctx.globalCompositeOperation = 'source-over';
           break;
       }
-      ctx.restore();
     }
-  }
-}
 
+    if (sparks.size) {
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.lineWidth = Math.max(1, t * 0.03);
+      ctx.lineCap = 'butt';
+      for (const [key, arr] of sparks) {
+        if (!arr.length) continue;
+        const bar = key.lastIndexOf('|');
+        ctx.strokeStyle = key.slice(0, bar);
+        ctx.globalAlpha = Number(key.slice(bar + 1)) / 4;
+        ctx.beginPath();
+        for (let i = 0; i < arr.length; i += 4) {
+          ctx.moveTo(arr[i], arr[i + 1]);
+          ctx.lineTo(arr[i + 2], arr[i + 3]);
+        }
+        ctx.stroke();
+      }
+      ctx.globalCompositeOperation = 'source-over';
+    }
+
+    if (texts) {
+      for (const p of items) {
+        if (p.k !== 'text') continue;
+        const f = p.age / p.life;
+        const ease = 1 - (1 - f) * (1 - f);
+        ctx.globalAlpha = f < 0.7 ? 1 : 1 - (f - 0.7) / 0.3;
+        const px = Math.round(t * 0.3 * p.size);
+        const pop = f < 0.12 ? 1 + (0.12 - f) * 3 : 1;
+        const sp = textSprite(p.text, p.color, px);
+        const w = sp.width * pop;
+        const h = sp.height * pop;
+        ctx.drawImage(sp, v.sx(p.x) - w / 2, v.sy(p.y, p.z + ease * p.rise) - h / 2, w, h);
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /** Reused spark coordinate buffers, keyed by colour and fade level. */
+  private sparkBatches = new Map<string, number[]>();
+}

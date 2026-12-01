@@ -96,17 +96,28 @@ abstract class UnitBase {
 
   /** Count down statuses, shields and hooks; returns true if any stat modifier expired. */
   tickStatuses(dt: number): boolean {
-    for (const [s, left] of this.statuses) {
-      if (left - dt <= 1e-9) this.statuses.delete(s);
-      else this.statuses.set(s, left - dt);
+    if (this.statuses.size) {
+      for (const [s, left] of this.statuses) {
+        if (left - dt <= 1e-9) this.statuses.delete(s);
+        else this.statuses.set(s, left - dt);
+      }
     }
+    // Only rebuild the arrays when something actually ran out (most ticks nothing does).
     if (this.shields.length) {
-      for (const s of this.shields) s.remaining -= dt;
-      this.shields = this.shields.filter((s) => s.remaining > 1e-9 && s.amount > 1e-9);
+      let gone = false;
+      for (const s of this.shields) {
+        s.remaining -= dt;
+        if (s.remaining <= 1e-9 || s.amount <= 1e-9) gone = true;
+      }
+      if (gone) this.shields = this.shields.filter((s) => s.remaining > 1e-9 && s.amount > 1e-9);
     }
     if (this.hooks.length) {
-      for (const h of this.hooks) h.remaining -= dt;
-      this.hooks = this.hooks.filter((h) => h.remaining > 1e-9);
+      let gone = false;
+      for (const h of this.hooks) {
+        h.remaining -= dt;
+        if (h.remaining <= 1e-9) gone = true;
+      }
+      if (gone) this.hooks = this.hooks.filter((h) => h.remaining > 1e-9);
     }
     return this.stats.tick(dt);
   }
@@ -179,7 +190,9 @@ export class OperatorUnit extends UnitBase {
   }
 
   blockUsed(): number {
-    return this.blocked.reduce((s, e) => s + e.def.blockCost, 0);
+    let n = 0;
+    for (const e of this.blocked) n += e.def.blockCost;
+    return n;
   }
 
   get skillReady(): boolean {
@@ -275,7 +288,9 @@ export class EnemyUnit extends UnitBase {
   remainingDistance(): number {
     if (this.next >= this.path.length) return 0;
     const wp = this.path[this.next];
-    return Math.hypot(wp.x - this.x, wp.y - this.y) + this.suffix[this.next];
+    const dx = wp.x - this.x;
+    const dy = wp.y - this.y;
+    return Math.sqrt(dx * dx + dy * dy) + this.suffix[this.next];
   }
 
   /** Move back along the path (towards the spawn). Returns the distance actually moved. */

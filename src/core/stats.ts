@@ -51,16 +51,31 @@ const DEFAULTS: Partial<Record<StatKey, number>> = {
   critDamage: 1.6,
 };
 
-/** Base stats plus stacking modifiers: (base + Σadd) × (1 + Σpct) × Πmul. */
+/** Stat key → slot in the base / cache arrays. */
+const INDEX = Object.fromEntries(STAT_KEYS.map((k, i) => [k, i])) as Record<StatKey, number>;
+
+/**
+ * Base stats plus stacking modifiers: (base + Σadd) × (1 + Σpct) × Πmul.
+ * Values are cached per stat in a flat array (NaN = stale), since every attack, move and
+ * targeting decision reads several stats each tick.
+ */
 export class Stats {
   private mods: Modifier[] = [];
-  private cache = new Map<StatKey, number>();
+  private readonly base: Float64Array;
+  private readonly cache: Float64Array;
+  /** Modifiers with a finite duration; `tick` is free while this is 0. */
+  private timed = 0;
 
-  constructor(private readonly base: Record<StatKey, number>) {}
+  constructor(base: Record<StatKey, number>) {
+    this.base = new Float64Array(STAT_KEYS.length);
+    for (let i = 0; i < STAT_KEYS.length; i++) this.base[i] = base[STAT_KEYS[i]];
+    this.cache = new Float64Array(STAT_KEYS.length).fill(NaN);
+  }
 
   get(key: StatKey): number {
-    const cached = this.cache.get(key);
-    if (cached !== undefined) return cached;
+    const i = INDEX[key];
+    const cached = this.cache[i];
+    if (cached === cached) return cached;
     let add = 0;
     let pct = 0;
     let mul = 1;
@@ -70,19 +85,20 @@ export class Stats {
       else if (m.mode === 'pct') pct += m.value;
       else mul *= m.value;
     }
-    const v = (this.base[key] + add) * Math.max(0, 1 + pct) * mul;
-    this.cache.set(key, v);
+    const v = (this.base[i] + add) * Math.max(0, 1 + pct) * mul;
+    this.cache[i] = v;
     return v;
   }
 
   getBase(key: StatKey): number {
-    return this.base[key];
+    return this.base[INDEX[key]];
   }
 
   /** Replace a base value (enemy phase changes). */
   setBase(key: StatKey, value: number): void {
-    this.base[key] = value;
-    this.cache.delete(key);
+    const i = INDEX[key];
+    this.base[i] = value;
+    this.cache[i] = NaN;
   }
 
   /**
@@ -91,15 +107,26 @@ export class Stats {
    */
   add(mod: Modifier): void {
     const i = this.mods.findIndex((m) => m.source === mod.source && m.stat === mod.stat && m.mode === mod.mode);
-    if (i >= 0) this.mods[i] = mod;
-    else this.mods.push(mod);
-    this.cache.delete(mod.stat);
+    if (i >= 0) {
+      if (this.mods[i].remaining !== Infinity) this.timed--;
+      this.mods[i] = mod;
+    } else this.mods.push(mod);
+    if (mod.remaining !== Infinity) this.timed++;
+    this.cache[INDEX[mod.stat]] = NaN;
   }
 
   removeSource(source: string): void {
-    const before = this.mods.length;
+    let found = false;
+    for (const m of this.mods) {
+      if (m.source === source) {
+        found = true;
+        break;
+      }
+    }
+    if (!found) return;
     this.mods = this.mods.filter((m) => m.source !== source);
-    if (this.mods.length !== before) this.cache.clear();
+    this.recount();
+    this.cache.fill(NaN);
   }
 
   hasSource(source: string): boolean {
@@ -108,6 +135,7 @@ export class Stats {
 
   /** Advance timed modifiers; returns true if any expired. */
   tick(dt: number): boolean {
+    if (this.timed === 0) return false;
     let expired = false;
     for (const m of this.mods) {
       if (m.remaining === Infinity) continue;
@@ -116,9 +144,16 @@ export class Stats {
     }
     if (expired) {
       this.mods = this.mods.filter((m) => m.remaining > 1e-9);
-      this.cache.clear();
+      this.recount();
+      this.cache.fill(NaN);
     }
     return expired;
+  }
+
+  private recount(): void {
+    let n = 0;
+    for (const m of this.mods) if (m.remaining !== Infinity) n++;
+    this.timed = n;
   }
 
   get modifiers(): readonly Modifier[] {
@@ -127,7 +162,7 @@ export class Stats {
 
   /** Is the stat currently above / below its base (for buff/debuff indicators)? */
   trend(key: StatKey): -1 | 0 | 1 {
-    const d = this.get(key) - this.base[key];
+    const d = this.get(key) - this.base[INDEX[key]];
     return d > 1e-6 ? 1 : d < -1e-6 ? -1 : 0;
   }
 

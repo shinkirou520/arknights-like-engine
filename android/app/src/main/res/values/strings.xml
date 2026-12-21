@@ -7,5 +7,6 @@
     <string name="no_file_app">没有可用的文件选择器</string>
     <string name="webview_old_title">系统 WebView 版本过旧</string>
     <string name="webview_old_text">当前版本 %1$s，需要 %2$d 或更高。请在应用商店更新「Android System WebView」或 Chrome，否则界面可能显示异常。</string>
+    <string name="webview_crashed">系统 WebView 反复崩溃，请更新后重试</string>
     <string name="ok">知道了</string>
 </resources>

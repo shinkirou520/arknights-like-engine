@@ -50,6 +50,7 @@ public final class MainActivity extends Activity {
     private ValueCallback<Uri[]> openCallback;
     private String pendingText;
     private long lastBack;
+    private long lastRestart;
     /** CSS for the display cutout, applied to every page. */
     private String insetScript = "";
 
@@ -176,6 +177,7 @@ public final class MainActivity extends Activity {
 
     /** The page goes back first (close a panel, leave a screen); at the root, press twice to exit. */
     private void goBack() {
+        if (web == null) return;
         web.evaluateJavascript("!!(window.__akBack && window.__akBack())", handled -> {
             if ("true".equals(handled)) return;
             long now = SystemClock.uptimeMillis();
@@ -248,25 +250,26 @@ public final class MainActivity extends Activity {
     @Override
     protected void onPause() {
         // Fires visibilitychange in the page, which pauses the battle.
-        web.onPause();
+        if (web != null) web.onPause();
         super.onPause();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        web.onResume();
+        if (web != null) web.onResume();
     }
 
     @Override
     protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
-        web.saveState(out);
+        if (web != null) web.saveState(out);
     }
 
     @Override
     protected void onDestroy() {
-        web.destroy();
+        root.removeAllViews();
+        if (web != null) web.destroy();
         super.onDestroy();
     }
 
@@ -326,7 +329,19 @@ public final class MainActivity extends Activity {
         @Override
         public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
             if (view != web) return true;
+            root.removeView(view);
             view.destroy();
+            // One restart covers the renderer being reclaimed; dying again right away means it cannot
+            // run here, and retrying forever would only drain the battery.
+            long now = SystemClock.uptimeMillis();
+            boolean again = lastRestart != 0 && now - lastRestart < 60_000;
+            lastRestart = now;
+            if (again) {
+                Toast.makeText(MainActivity.this, R.string.webview_crashed, Toast.LENGTH_LONG).show();
+                web = null;
+                finish();
+                return true;
+            }
             createWebView();
             web.loadUrl(WebAssets.HOME);
             return true;

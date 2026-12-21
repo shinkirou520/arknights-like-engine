@@ -4,6 +4,7 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
+import android.content.ClipData;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.graphics.Bitmap;
@@ -26,6 +27,7 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
 import android.widget.Toast;
 import android.window.OnBackInvokedDispatcher;
 
@@ -41,6 +43,8 @@ public final class MainActivity extends Activity {
     private static final int REQUEST_OPEN = 1;
     private static final int REQUEST_SAVE = 2;
 
+    /** Holds the WebView; padded for the keyboard, because a WebView ignores its own padding. */
+    private FrameLayout root;
     private WebView web;
     private WebAssets assets;
     private ValueCallback<Uri[]> openCallback;
@@ -53,6 +57,13 @@ public final class MainActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         assets = new WebAssets(getAssets());
+        root = new FrameLayout(this);
+        root.setBackgroundColor(getColor(R.color.background));
+        root.setOnApplyWindowInsetsListener((v, insets) -> {
+            onInsets(insets);
+            return insets;
+        });
+        setContentView(root);
         createWebView();
         if (state == null || web.restoreState(state) == null) web.loadUrl(WebAssets.HOME);
         if (Build.VERSION.SDK_INT >= 33) {
@@ -84,11 +95,8 @@ public final class MainActivity extends Activity {
         web.addJavascriptInterface(new ShellBridge(this), "AndroidShell");
         web.setWebViewClient(new Client());
         web.setWebChromeClient(new Chrome());
-        web.setOnApplyWindowInsetsListener((v, insets) -> {
-            onInsets(insets);
-            return insets;
-        });
-        setContentView(web);
+        root.removeAllViews();
+        root.addView(web, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
     }
 
     // ------------------------------------------------------------------------------------------
@@ -134,13 +142,13 @@ public final class MainActivity extends Activity {
         }
         if (Build.VERSION.SDK_INT >= 30) {
             Insets ime = insets.getInsets(WindowInsets.Type.ime());
-            web.setPadding(0, 0, 0, ime.bottom);
+            root.setPadding(0, 0, 0, ime.bottom);
         }
         float d = getResources().getDisplayMetrics().density;
         insetScript = String.format(Locale.ROOT,
                 "(function(s){s.setProperty('--inset-l','%.1fpx');s.setProperty('--inset-t','%.1fpx');s.setProperty('--inset-r','%.1fpx');s.setProperty('--inset-b','%.1fpx')})(document.documentElement.style)",
                 l / d, t / d, r / d, b / d);
-        web.evaluateJavascript(insetScript, null);
+        if (web != null) web.evaluateJavascript(insetScript, null);
     }
 
     void keepScreenOn(boolean on) {
@@ -203,12 +211,21 @@ public final class MainActivity extends Activity {
         }
     }
 
+    private static Uri[] chosen(Intent data) {
+        if (data == null) return null;
+        ClipData many = data.getClipData();
+        if (many == null) return data.getData() == null ? null : new Uri[] {data.getData()};
+        Uri[] out = new Uri[many.getItemCount()];
+        for (int i = 0; i < out.length; i++) out[i] = many.getItemAt(i).getUri();
+        return out;
+    }
+
     @Override
     @SuppressWarnings("deprecation")
     protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
         if (request == REQUEST_OPEN && openCallback != null) {
-            openCallback.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result, data));
+            openCallback.onReceiveValue(result == RESULT_OK ? chosen(data) : null);
             openCallback = null;
         } else if (request == REQUEST_SAVE) {
             String text = pendingText;

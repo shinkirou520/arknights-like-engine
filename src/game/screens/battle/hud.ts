@@ -1,14 +1,17 @@
 import type { BattleEvent } from '../../../core/events';
 import { h } from '../../../ui/dom';
-import { CLASS_NAME, imgEl, STAT_ICON, UI_ICON } from '../../../ui/icons';
+import { CLASS_NAME, imgEl, opPortrait, STAT_ICON, UI_ICON } from '../../../ui/icons';
 import { deckCard, levelCode, levelTitle } from '../../components';
 import { setClass, setHidden, setStyle, setText, type BattleCtx } from './shared';
 
 export interface Hud {
   /** Top-centre plates (kills, life). */
   top: HTMLElement;
-  /** Bottom-right: cost and deploy deck. */
+  /** Bottom-right: cost, remaining deployments and the deck. */
   bottom: HTMLElement;
+  /** The deck alone; the map may use the space beside the cost plate above it. */
+  deck: HTMLElement;
+  cost: HTMLElement;
   hint: HTMLElement;
   bossBar: HTMLElement;
   /** Deck card per operator id. */
@@ -23,11 +26,13 @@ export interface Hud {
 interface CardRefs {
   el: HTMLElement;
   cd: HTMLElement;
-  key: HTMLElement;
+  need: HTMLElement;
 }
 
 export function createHud(ctx: BattleCtx): Hud {
   const { session, level, app } = ctx;
+  /** No keyboard to speak of: leave shortcuts out of the hints. */
+  const touch = matchMedia('(pointer: coarse)').matches;
   const killsV = h('span.v');
   const killsOf = h('small');
   const lifeV = h('span.v');
@@ -45,11 +50,14 @@ export function createHud(ctx: BattleCtx): Hud {
   let lastGen = session.generation;
 
   const top = h('div.hud.hud-tc', h('div.plate', imgEl(UI_ICON.enemy, '#ff8a8a'), h('span.v', killsV, killsOf)), lifePlate);
-  const bottom = h(
-    'div.hud.hud-br',
-    h('div.cost-row', h('div.deploy-left', '剩余可放置角色', deployLeft), h('div.cost-plate', imgEl(STAT_ICON.cost, '#ffffff'), costV, h('div.bar', costBar))),
-    deck,
+  const cost = h(
+    'div.cost-plate',
+    imgEl(STAT_ICON.cost, '#ffffff'),
+    costV,
+    h('div.deploy-left', { title: '剩余可部署人数' }, h('small', '可部署'), deployLeft),
+    h('div.bar', costBar),
   );
+  const bottom = h('div.hud.hud-br', cost, deck);
 
   function buildDeck(onCardDown: (opId: string, e: PointerEvent) => void): void {
     cards.clear();
@@ -60,10 +68,11 @@ export function createHud(ctx: BattleCtx): Hud {
         const skill = slot.def.skills[slot.skillIndex];
         c.title = `${slot.def.name}（${CLASS_NAME[slot.def.class]}）${skill ? `\n技能：${skill.name}` : ''}${i < 9 ? `\n快捷键 ${i + 1}` : ''}`;
         c.addEventListener('pointerdown', (e) => onCardDown(slot.def.id, e));
-        const key = h('div.key', i < 9 ? String(i + 1) : '');
-        c.appendChild(key);
+        // Dark cover that shrinks as the cost comes in.
+        const need = h('div.need');
+        c.append(need, h('div.key', i < 9 ? String(i + 1) : ''));
         cards.set(slot.def.id, c);
-        refs.set(slot.def.id, { el: c, cd: c.querySelector<HTMLElement>('.cd')!, key });
+        refs.set(slot.def.id, { el: c, cd: c.querySelector<HTMLElement>('.cd')!, need });
         return c;
       }),
     );
@@ -78,7 +87,7 @@ export function createHud(ctx: BattleCtx): Hud {
     setStyle(costBar, 'transform', `scaleX(${Math.round(frac * 200) / 200})`);
     setText(deployLeft, String(b.level.deployLimit - b.deployedCount));
     if (b.sandbox) {
-      setText(killsV, `击败 ${b.kills}`);
+      setText(killsV, String(b.kills));
       setText(killsOf, '');
       setText(lifeV, '∞');
     } else {
@@ -108,7 +117,12 @@ export function createHud(ctx: BattleCtx): Hud {
       setClass(r.el, 'active', sel.mode.kind !== 'idle' && sel.mode.opId === slot.def.id);
       setClass(r.el, 'selected', !!slot.unit && slot.unit.uid === sel.op);
       setHidden(r.cd, slot.cooldown <= 0);
-      if (slot.cooldown > 0) setText(r.cd, slot.cooldown.toFixed(slot.cooldown < 10 ? 1 : 0));
+      if (slot.cooldown > 0) {
+        setText(r.cd, slot.cooldown.toFixed(slot.cooldown < 10 ? 1 : 0));
+        setStyle(r.cd, '--p', `${Math.round((slot.cooldown / Math.max(0.1, slot.def.redeployTime)) * 72) * 5}deg`);
+      }
+      const short = slot.unit || slot.cooldown > 0 ? 0 : 1 - b.cost / Math.max(1, slot.def.cost);
+      setStyle(r.need, 'transform', `scaleY(${short > 0 ? (Math.ceil(short * 50) / 50).toFixed(2) : 0})`);
     }
 
     if (flashMsg && performance.now() > flashMsg.until) flashMsg = null;
@@ -119,12 +133,12 @@ export function createHud(ctx: BattleCtx): Hud {
         ? flashMsg.text
         : m.kind === 'placing'
           ? m.dragging
-            ? '拖到绿色格子上松开 · 右键 / Esc 取消'
-            : '点击绿色格子放置 · 右键 / Esc 取消'
+            ? touch ? '拖到绿色格子上松开' : '拖到绿色格子上松开 · 右键 / Esc 取消'
+            : touch ? '点选绿色格子' : '点击绿色格子放置 · 右键 / Esc 取消'
           : m.kind === 'aiming'
-            ? '向攻击方向拖动后松开 · 方向键 / Q E 旋转 + Enter 确认'
+            ? touch ? '按住并向攻击方向滑动 · 点远处取消' : '向攻击方向拖动后松开 · 方向键 / Q E 旋转 + Enter 确认'
             : session.paused
-              ? '已暂停 · 空格继续 · . 单步'
+              ? touch ? '已暂停' : '已暂停 · 空格继续 · . 单步'
               : '',
     );
     updateBossBar();
@@ -160,9 +174,27 @@ export function createHud(ctx: BattleCtx): Hud {
     setTimeout(() => el.remove(), ms);
   }
 
+  /** Slim banner with the operator's portrait when the player fires a skill. */
+  let cutin: HTMLElement | null = null;
+  function skillCutIn(uid: number): void {
+    if (session.speed > 2) return;
+    const op = session.battle.operators.find((o) => o.uid === uid);
+    if (!op?.skill || op.skill.trigger !== 'manual' || op.skill.strike) return;
+    cutin?.remove();
+    const el = h(
+      'div.hud.cutin',
+      { style: { '--oc': op.def.color ?? '#777' } },
+      h('div.art', imgEl(opPortrait(op.def), '#ffffff')),
+      h('div.txt', h('small', op.def.name), h('b', op.skill.name)),
+    );
+    cutin = el;
+    banner(el, 1200);
+  }
+
   function onEvents(events: BattleEvent[]): void {
     for (const e of events) {
-      if (e.type === 'spawn' && app.content.enemies.get(e.enemy)?.level === 'boss') {
+      if (e.type === 'skillStart') skillCutIn(e.uid);
+      else if (e.type === 'spawn' && app.content.enemies.get(e.enemy)?.level === 'boss') {
         banner(h('div.hud.warning', h('div', h('b', 'WARNING'), h('span', '强 敌 出 现'))), 2700);
       } else if (e.type === 'phase') {
         const roman = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'][e.phase - 1] ?? String(e.phase);
@@ -175,13 +207,14 @@ export function createHud(ctx: BattleCtx): Hud {
   }
 
   function intro(): void {
-    const en = level.category === 'sandbox' ? 'SANDBOX TEST' : 'SIMULATION START';
-    banner(h('div.hud.intro', h('div.box', h('div.en', en), h('div.zh', `${levelCode(level)}  ${levelTitle(level)}`))), 2300);
+    banner(h('div.hud.intro', h('div.box', h('div.code', levelCode(level)), h('div.zh', levelTitle(level)))), 2300);
   }
 
   return {
     top,
     bottom,
+    deck,
+    cost,
     hint,
     bossBar,
     cards,

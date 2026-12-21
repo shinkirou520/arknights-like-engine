@@ -1,10 +1,13 @@
 import { TICK_RATE } from '../../../core/battle';
 import { describeStep } from '../../../core/plan';
 import { h, toast } from '../../../ui/dom';
+import { imgEl } from '../../../ui/icons';
 import { clockText, setClass, setHidden, setText, type BattleCtx } from './shared';
 
 export interface Dock {
   el: HTMLElement;
+  /** Toggle button for the top-left HUD row. */
+  button: HTMLElement;
   /** Dock is expanded (the map makes room for it). */
   readonly open: boolean;
   toggle(force?: boolean): void;
@@ -111,11 +114,10 @@ export function createDock(ctx: BattleCtx): Dock {
   bodies.set('log', log);
   if (tools) bodies.set('tools', tools);
 
-  const toggleBtn = h('button.dock-toggle', { title: '展开 / 收起 (D)', onclick: () => toggle() }, h('b', '模拟器'), h('span.latin', sandbox ? 'SANDBOX' : 'SIMULATOR'));
+  const button = h('button.sqbtn', { title: '数据与指令面板 (D)', onclick: () => toggle() }, imgEl('gi:histogram'));
   const el = h(
-    'div.dock.panel',
-    toggleBtn,
-    h('div.dock-tabs', tools ? tabBtn('tools', '工具') : null, tabBtn('stats', '数据'), tabBtn('log', '指令')),
+    'div.hud.dock.panel',
+    h('div.dock-tabs', tools ? tabBtn('tools', '工具') : null, tabBtn('stats', '数据'), tabBtn('log', '指令'), h('button.dock-close', { title: '收起 (D)', onclick: () => toggle(false) }, '✕')),
     ...bodies.values(),
   );
 
@@ -136,7 +138,8 @@ export function createDock(ctx: BattleCtx): Dock {
 
   function update(force = false): void {
     const open = ctx.prefs.dockOpen[cat];
-    setClass(el, 'collapsed', !open);
+    setHidden(el, !open);
+    setClass(button, 'on', open);
     setClass(ctx.root, 'dock-open', open);
     for (const [k, b] of tabs) setClass(b, 'on', k === tab);
     for (const [k, b] of bodies) setHidden(b, !open || k !== tab);
@@ -201,6 +204,7 @@ export function createDock(ctx: BattleCtx): Dock {
   update(true);
   return {
     el,
+    button,
     get open() {
       return ctx.prefs.dockOpen[cat];
     },

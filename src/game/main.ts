@@ -1,6 +1,7 @@
 import '../ui/theme.css';
-import './game.css';
+import './styles/index.css';
 import { getSource } from '../data/source';
+import { onBack } from '../platform';
 import { h } from '../ui/dom';
 import type { App, Screen } from './app';
 import { archiveScreen } from './screens/archive';
@@ -38,6 +39,13 @@ async function boot(): Promise<void> {
     },
   };
   await app.reload();
+  // Back: whatever the screen handles, then the stage select, then leave the app.
+  onBack(() => {
+    if (current?.back?.()) return true;
+    if (/^#?\/?(stage\/.*)?$/.test(location.hash)) return false;
+    app.go('#/');
+    return true;
+  });
   window.addEventListener('hashchange', () => route(app));
   route(app);
 }

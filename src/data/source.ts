@@ -1,10 +1,12 @@
+import { isApp } from '../platform';
 import { canonicalize } from './format';
+import { ensureIcons, localIconUrl, searchLocalIcons } from './local-icons';
 import { kindFromPath, loadContent, type Content, type ContentKind, type LoadIssue, type RawEntry } from './registry';
 
 /**
  * Where content, images and records live. With the bundled server (`npm run dev` / `npm start`)
  * everything is saved to `data/`; as a static site it falls back to the bundled data plus
- * browser storage, and icons come from the public Iconify API.
+ * browser storage, and icons come from the bundled set (no network needed).
  */
 export interface LevelRecord {
   stars: number;
@@ -155,6 +157,7 @@ class LocalSource implements DataSource {
     const all = [...this.entries];
     const ed = editorLevelEntry();
     if (ed) all.push(ed);
+    await ensureIcons(JSON.stringify(all.slice(Object.keys(builtin).length)));
     return { ...loadContent(all), entries: all };
   }
 
@@ -198,7 +201,7 @@ class LocalSource implements DataSource {
   }
 
   iconUrl(name: string, color: string) {
-    return `https://api.iconify.design/game-icons/${name}.svg?color=${encodeURIComponent(color)}`;
+    return localIconUrl(name, color);
   }
 
   private stored(): { meta: SnapshotMeta; entries: RawEntry[]; client: Record<string, unknown> }[] {
@@ -264,10 +267,8 @@ class LocalSource implements DataSource {
     writeStorage(SNAPSHOTS_KEY, all);
   }
 
-  async searchIcons(q: string) {
-    const r = await fetch(`https://api.iconify.design/search?query=${encodeURIComponent(q || 'sword')}&prefix=game-icons&limit=120`);
-    const j = (await r.json()) as { icons?: string[] };
-    return (j.icons ?? []).map((n) => n.replace(/^game-icons:/, ''));
+  searchIcons(q: string) {
+    return searchLocalIcons(q);
   }
 }
 
@@ -370,6 +371,8 @@ let current: DataSource | null = null;
 /** Use the server when `/api/health` answers, otherwise browser-only mode. */
 export async function getSource(): Promise<DataSource> {
   if (current) return current;
+  // The app has no backend to look for.
+  if (isApp) return (current = new LocalSource());
   try {
     const ctl = new AbortController();
     const t = setTimeout(() => ctl.abort(), 1500);

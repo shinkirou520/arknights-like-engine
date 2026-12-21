@@ -1,9 +1,10 @@
 import { TICK_RATE } from '../../../core/battle';
 import { describeStep } from '../../../core/plan';
+import { saveJsonFile } from '../../../platform';
 import { SPEEDS, type Speed } from '../../../sim/session';
 import { h, toast } from '../../../ui/dom';
 import { imgEl, UI_ICON } from '../../../ui/icons';
-import { clockText, dateStamp, downloadJson, setClass, setHidden, setStyle, setText, type BattleCtx } from './shared';
+import { clockText, dateStamp, setClass, setHidden, setStyle, setText, type BattleCtx } from './shared';
 
 export interface SimBar {
   /** Top-right transport: restart, back 5s, play/pause, single step, speed. */
@@ -52,7 +53,7 @@ export function createSimBar(ctx: BattleCtx): SimBar {
   const speedBtn = h('button.sqbtn.speed', { title: '速度（F 切换 1×/2×，- / = 调节）', onclick: () => setHidden(speedMenu, !speedMenu.hidden) }, speedLabel);
   const controls = h(
     'div.hud.hud-tr',
-    h('button.sqbtn', { title: '回到开头，回放已记录的指令 (Home)', onclick: () => ctx.seek(0) }, imgEl('gi:previous-button')),
+    h('button.sqbtn.to-start', { title: '回到开头，回放已记录的指令 (Home)', onclick: () => ctx.seek(0) }, imgEl('gi:previous-button')),
     h('button.sqbtn', { title: '后退 5 秒 (Shift + ,)', onclick: () => jump(-5) }, imgEl('gi:fast-backward-button')),
     pauseBtn,
     h('button.sqbtn', { title: '单步一帧 (.)，Shift + . 前进 1 秒', onclick: () => step(1) }, imgEl('gi:next-button')),
@@ -181,7 +182,7 @@ export function createSimBar(ctx: BattleCtx): SimBar {
 
   function exportPlan(): void {
     const plan = session.exportPlan();
-    downloadJson(`plan-${level.id}-${dateStamp()}.json`, plan);
+    saveJsonFile(`plan-${level.id}-${dateStamp()}.json`, plan);
     toast(`已导出方案：${plan.squad.length} 名干员、${plan.steps.length} 条指令`);
   }
 

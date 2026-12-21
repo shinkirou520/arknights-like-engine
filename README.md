@@ -10,6 +10,7 @@ npm run dev:static # 只启动前端（浏览器模式，不需要后端）
 npm test           # 引擎、机制、状态与伤害审计、数据校验、存储层、AI 协议、4 个关卡的脚本化通关、模拟会话（录制 → 回放 → 回溯一致性）
 npm run sim -- 1-4 --plan scripts/plans/1-4.json   # 命令行无头跑关卡（也可以用模拟器导出的方案）
 npm run bench      # 无头模拟性能基准（各关卡 + 满编沙盒压力场景，ticks/s）
+npm run android:build   # 构建网页并打包安卓 APK（见「安卓应用」）
 npm run data:format   # 按数据规范格式化 data/，并重新生成 schema 与 SPEC.md
 npm run data:check    # 只检查，不修改
 ```
@@ -24,7 +25,7 @@ npm run data:check    # 只检查，不修改
 |---|---|---|
 | 内容保存 | 写入 `data/<类型>/<id>.json`，保存前会校验 | 浏览器 localStorage |
 | 上传图片 | `data/assets/`，按内容哈希去重 | 缩放后以 data URL 内嵌 |
-| 图标 | 本地提供 game-icons（离线可用） | Iconify 公共 API |
+| 图标 | 后端提供 game-icons | 随网页打包：用到的约 100 个内联，全集（`game-icons.json`）按需加载。两种模式都不需要外网 |
 | 通关记录 | `data/records.json` | localStorage |
 
 前端启动时请求 `/api/health`，据此自动选择模式。
@@ -67,8 +68,27 @@ npm run data:check    # 只检查，不修改
 ### 性能
 
 - 内核：效果参数只解析一次（按对象缓存，不再每次命中 / 光环脉冲都跑 zod）、属性值用定长数组缓存、每帧循环不分配临时数组、单目标选择用线性扫描。`npm run bench` 中各关卡约 48–69 万 tick/s，满编沙盒压力场景约 6 万 tick/s（优化前约 25–49 万 / 2.6 万），所以回溯一场 3 分钟的战斗只需十几毫秒。
-- 渲染：背景和地形缓存为一张静态图；光晕、发光、受击闪白和伤害数字都是缓存精灵（不再每帧创建渐变或使用 shadowBlur）；精灵按屏幕像素绘制；粒子有上限、火花批量绘制；暂停且没有操作时不重绘。
+- 渲染：背景和地形缓存为一张静态图；光晕、发光、受击闪白和伤害数字都是缓存精灵（不再每帧创建渐变或使用 shadowBlur）；精灵按屏幕像素绘制；粒子有上限、火花批量绘制；暂停且没有操作时不重绘。地形的噪点、接触阴影、门的光照全部烘焙在静态图里，单位的部署、攻击、受击、行走、阵亡动画只改变贴图的位置和缩放。
+- 布局：地图按有效区域（去掉外圈墙）适配屏幕，外圈延伸到 HUD 之下；手机横屏、竖屏和桌面各有布局。
 - 界面：HUD 只在数值变化时写 DOM、用 transform 代替宽度 / 位置动画、布局只在尺寸变化时计算（ResizeObserver），去掉画布上方的 backdrop-filter。满编沙盒场景（14 名干员、约 40 个敌人）主线程耗时约降低三分之一，暂停时降低约 80%。
+
+## 安卓应用
+
+`android/` 是一个很薄的原生壳（Java，无第三方依赖，APK 约 3 MB）：全屏横屏 WebView，网页全部打包在 APK 里，离线可用。
+
+```bash
+export ANDROID_HOME=/path/to/android-sdk   # 需要 platforms;android-36、build-tools;35.0.0，以及 JDK 17+
+npm run android:build
+# → android/app/build/outputs/apk/release/app-release.apk
+adb install -r android/app/build/outputs/apk/release/app-release.apk
+```
+
+- **系统要求**：Android 8.0（API 26）以上；系统 WebView 111 以上，过旧时启动会提示更新。
+- **壳做的事**：系统返回键（先关面板 / 返回上一页，主页连按两次退出）、导出时弹出系统保存对话框、导入时选择文件、触感反馈、作战时保持亮屏、切到后台自动暂停、避开刘海与挖孔。网页侧接口在 `src/platform/`，原生侧在 `ShellBridge.java`。
+- **数据**：干员、关卡、编队、记录和快照保存在应用内部，卸载即删除；重要内容请在「快照」页导出。不参与系统云备份（其中可能有 AI 服务的 API Key）。
+- **权限**：只有网络，仅 AI 助手使用。
+- **版本号**：取自 `package.json`。
+- **签名**：默认用仓库里公开的测试密钥 `android/test.keystore`，只适合自己安装。要发布请创建 `android/keystore.properties`（已被 git 忽略），写入自己的 `storeFile`、`storePassword`、`keyAlias`、`keyPassword`。更换签名后需要先卸载旧版本才能安装。
 
 ## 编辑器（editor.html）
 
@@ -227,8 +247,11 @@ registerEffect('setHp', { schema: z.object({ type: z.literal('setHp'), hp: z.num
 | `src/core/` | 确定性战斗模拟（30 tick/s，不依赖 DOM）：单位、战斗、效果、技能、寻路、方案（指令脚本） |
 | `src/sim/` | 模拟会话：固定步长时钟（变速、暂停、单步）、指令时间轴、确定性回溯、方案导入导出、伤害统计（不依赖 DOM，有单元测试） |
 | `src/data/` | schema、内容加载与校验、服务器 / 浏览器数据源 |
-| `src/render/` | 2.5D 投影、地形、单位精灵缓存、特效粒子 |
-| `src/game/` | 界面：主页 / 关卡图、编队、干员档案；`screens/battle/` 是模拟器界面（HUD、信息面板、输入、模拟器面板、时间轴、结算） |
+| `src/render/` | 2.5D 投影、地形材质与光影（一次性绘制）、单位精灵缓存、单位动画与特效 |
+| `src/game/` | 界面：主页 / 关卡图、编队、干员档案；`screens/battle/` 是模拟器界面（HUD、信息面板、输入、模拟器面板、时间轴、结算）；`styles/` 是按页面拆分的样式 |
+| `src/platform/` | 浏览器与安卓应用的差异：保存文件、触感、返回键 |
+| `android/` | 安卓应用工程 |
+| `build/` | Vite 插件（图标打包） |
 | `src/editor/` | 关卡、干员、敌人编辑器，图标选择器 |
 | `src/ai/` | AI 助手：三种协议的适配层、工具循环、聊天面板 |
 | `src/manual/` | 说明书（Markdown，同时供游戏页面和 AI 使用） |

@@ -1,3 +1,4 @@
+import { saveTextFile } from '../platform';
 import { Grid, type Cell } from '../core/grid';
 import { buildRoutePath, type Waypoint } from '../core/pathfinding';
 import { WaveSpawner } from '../core/waves';
@@ -549,12 +550,8 @@ function bindActions(): void {
     if (file) void importFile(file).then(() => (input.value = ''));
   };
   $('btn-export').onclick = () => {
-    const blob = new Blob([toJson(draft) + '\n'], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `${draft.id || 'level'}.json`;
-    a.click();
-    URL.revokeObjectURL(a.href);
+    saveTextFile(`${draft.id || 'level'}.json`, `${toJson(draft)}
+`);
   };
   $('btn-play').onclick = () => {
     if (!renderValidation()) return;

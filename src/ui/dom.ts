@@ -1,3 +1,5 @@
+import { onBack } from '../platform';
+
 type Child = Node | string | number | null | undefined | false | Child[];
 type Props = Record<string, unknown> & {
   class?: string;
@@ -65,9 +67,11 @@ export function modal(title: string, build: (close: () => void) => { body: Node;
     const close = () => {
       veil.remove();
       window.removeEventListener('keydown', onKey);
+      offBack();
       resolve();
     };
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close();
+    const offBack = onBack(() => (close(), true));
     const { body, footer } = build(close);
     veil.appendChild(
       h('div.modal.panel', h('header', h('b', title), h('button.btn.sm.ghost', { onclick: close }, '✕')), h('div.body', body), footer ? h('footer', footer) : null),

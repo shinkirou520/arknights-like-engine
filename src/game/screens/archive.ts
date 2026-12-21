@@ -13,5 +13,5 @@ export function archiveScreen(app: App): Screen {
     skillOf: (d) => skill.get(d.id) ?? 0,
     onSkill: (d, i) => (skill = new Map(skill).set(d.id, i)),
   });
-  return { el: page(app, 'operators', h('div.squad', browser.left, browser.right)) };
+  return { el: page(app, 'operators', h('div.roster', browser.filters, browser.grid, browser.detail)) };
 }

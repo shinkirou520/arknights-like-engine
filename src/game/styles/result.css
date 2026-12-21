@@ -1,0 +1,57 @@
+/* Pause menu and end-of-battle report. */
+.pause-veil { position: absolute; inset: 0; z-index: 20; background: rgba(4,5,7,.72); display: grid; place-items: center; animation: fade .14s; }
+.pause-veil .box { width: min(360px, 90vw); max-height: calc(100vh - 20px); overflow: auto; padding: 24px 28px; display: flex; flex-direction: column; gap: 9px; }
+.pause-veil h2 { margin: 0 0 6px; font-size: 24px; letter-spacing: .08em; }
+.pause-veil .rule { display: none; }
+.pause-veil .box .btn { width: 100%; justify-content: flex-start; height: 44px; flex: none; }
+.menu-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 6px 0; }
+.menu-row .small { font-size: 12px; flex-basis: 100%; }
+.seg { display: flex; box-shadow: inset 0 0 0 1px var(--line-2); }
+.seg button { all: unset; cursor: pointer; padding: 7px 20px; }
+.seg button.on { background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+
+.result { position: absolute; inset: 0; z-index: 30; display: grid; grid-template-columns: 1.15fr 1fr; gap: 5vw; padding: calc(24px + var(--sa-t)) calc(6vw + var(--sa-r)) calc(24px + var(--sa-b)) calc(6vw + var(--sa-l)); background: linear-gradient(100deg, rgba(8,9,12,.97) 30%, rgba(8,9,12,.86)); animation: fade .3s; }
+.result .l { display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+.result .l > .en { display: none; }
+.result .l > .zh { font-size: clamp(40px, 6vw, 84px); font-weight: 900; letter-spacing: .08em; line-height: 1.05; color: var(--accent); animation: rise .45s cubic-bezier(.16,.9,.3,1) both; }
+.result.lost .l > .zh { color: #ff5a63; }
+.result .l .diamonds { margin: 24px 0 22px 6px; gap: 16px; }
+.result .l .diamonds i { width: 22px; height: 22px; animation: pop .4s cubic-bezier(.2,1.6,.4,1) both; }
+.result .l .diamonds i:nth-child(2) { animation-delay: .12s; } .result .l .diamonds i:nth-child(3) { animation-delay: .24s; }
+@keyframes rise { from { opacity: 0; transform: translateY(24px); } }
+@keyframes pop { from { opacity: 0; transform: rotate(45deg) scale(2.4); } }
+.result .l .meta { color: var(--muted); font-size: 13px; display: flex; gap: 30px; flex-wrap: wrap; }
+.result .l .meta b { font: 700 28px/1.2 var(--latin); color: var(--text); display: block; }
+.result .l .actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 34px; align-items: stretch; }
+.result .l .actions .btn:not(.big) { height: auto !important; min-height: 44px; }
+.result .r { display: flex; flex-direction: column; justify-content: center; min-height: 0; min-width: 0; }
+.result .r h4 { margin: 0 0 14px; font-size: 16px; }
+.statlist { display: flex; flex-direction: column; gap: 9px; overflow: auto; }
+.statrow { display: grid; grid-template-columns: 40px 78px 1fr; gap: 12px; align-items: center; font-size: 13px; }
+.statrow img { width: 40px; height: 40px; background: #14171c; padding: 4px; }
+.statrow img.photo { object-fit: cover; padding: 0; }
+.statrow .bars { display: flex; flex-direction: column; gap: 3px; }
+.statrow .bars div { display: flex; align-items: center; gap: 8px; font: 600 13px/1.1 var(--latin); color: var(--text-2); }
+.statrow .bars i { display: block; height: 7px; background: linear-gradient(90deg, #ff9a3d, #ffc65a); min-width: 2px; max-width: calc(100% - 56px); }
+.statrow .bars i.heal { background: linear-gradient(90deg, #3fcf72, #7dff9b); }
+
+@media (max-height: 560px) {
+  .pause-veil .box { width: min(560px, 90vw); display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 16px 20px; }
+  .pause-veil h2, .menu-row { grid-column: 1 / 3; }
+  .pause-veil h2 { font-size: 19px; margin: 0; }
+  .menu-row .small { flex-basis: auto; }
+  .result { grid-template-columns: 1.3fr 1fr; gap: 24px; padding-top: calc(12px + var(--sa-t)); padding-bottom: calc(12px + var(--sa-b)); padding-left: calc(28px + var(--sa-l)); padding-right: calc(24px + var(--sa-r)); }
+  .result .l .diamonds { margin: 14px 0 12px 4px; }
+  .result .l .diamonds i { width: 15px; height: 15px; }
+  .result .l .meta { gap: 20px; font-size: 12px; }
+  .result .l .meta b { font-size: 21px; }
+  .result .l .actions { margin-top: 18px; gap: 7px; }
+  .result .l .actions .btn { padding: 0 10px; font-size: 13px; }
+  .result .l .actions .btn.big { padding: 0 18px 0 14px; }
+  .statlist { gap: 5px; }
+  .statrow { grid-template-columns: 28px 62px 1fr; gap: 9px; }
+  .statrow img { width: 28px; height: 28px; padding: 3px; }
+}
+@media (max-width: 700px) and (orientation: portrait) {
+  .result { grid-template-columns: 1fr; align-content: center; overflow: auto; }
+}

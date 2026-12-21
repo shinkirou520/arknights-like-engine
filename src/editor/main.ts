@@ -1,7 +1,9 @@
 import '../ui/theme.css';
-import '../game/game.css';
+import '../game/styles/index.css';
+import '../ai/panel.css';
 import './editor.css';
 import { getSource } from '../data/source';
+import { onBack } from '../platform';
 import { iconUrl } from '../ui/icons';
 import { initLevelEditor, openLevelInEditor, refreshLevelEditor } from './level-editor';
 import { mountAiPanel } from '../ai/panel';
@@ -10,6 +12,10 @@ import { unitEditor, type EditorCtx } from './unit-editor';
 type Tab = 'level' | 'operator' | 'enemy';
 
 async function boot(): Promise<void> {
+  onBack(() => {
+    location.href = 'index.html';
+    return true;
+  });
   const source = await getSource();
   const ctx: EditorCtx = {
     source,
@@ -27,7 +33,7 @@ async function boot(): Promise<void> {
   (document.getElementById('logo-icon') as HTMLImageElement).src = iconUrl('gi:quill-ink', '#141414');
   const mode = document.getElementById('mode')!;
   mode.classList.toggle('local', source.mode === 'local');
-  mode.querySelector('span')!.textContent = source.mode === 'server' ? '服务器模式 · 保存到 data/' : '浏览器模式 · 保存到本地存储';
+  mode.querySelector('span')!.textContent = source.mode === 'server' ? '服务器模式 · 保存到 data/' : '保存在本机';
 
   const mounted = new Set<Tab>();
   const current: Partial<Record<Tab, () => string | null>> = {};

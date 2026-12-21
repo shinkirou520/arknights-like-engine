@@ -1,6 +1,7 @@
 import type { Cell } from '../../../core/grid';
 import type { EnemyUnit, OperatorUnit } from '../../../core/units';
 import type { Direction } from '../../../data/schema';
+import { haptic } from '../../../platform';
 import { ELEVATION } from '../../../render/view';
 import type { Dock } from './dock';
 import type { Hud } from './hud';
@@ -135,7 +136,7 @@ export function createInput(ctx: BattleCtx, parts: { hud: Hud; panels: Panels; d
       sel.mode = { kind: 'idle' };
       return;
     }
-    if (lastPointerType === 'touch') navigator.vibrate?.(12);
+    if (lastPointerType === 'touch') haptic('confirm');
     sel.mode = { kind: 'idle' };
     sel.inspect = undefined;
   }
@@ -162,9 +163,11 @@ export function createInput(ctx: BattleCtx, parts: { hud: Hud; panels: Panels; d
     if (reason) {
       sel.mode = { kind: 'idle' };
       ctx.hint(reason);
+      if (lastPointerType === 'touch') haptic('reject');
       return;
     }
     sel.mode = { kind: 'placing', opId, cell: null, dragging };
+    if (lastPointerType === 'touch') haptic('tick');
   }
 
   function onCardDown(opId: string, e: PointerEvent): void {

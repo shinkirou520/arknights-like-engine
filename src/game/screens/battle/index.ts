@@ -1,6 +1,7 @@
 import type { Battle } from '../../../core/battle';
 import type { LevelDef } from '../../../data/schema';
 import { EDITOR_LEVEL_ID } from '../../../data/source';
+import { keepScreenOn } from '../../../platform';
 import { Fx } from '../../../render/fx';
 import { Renderer, type Overlay } from '../../../render/renderer';
 import { SimSession, SLOW_MOTION } from '../../../sim/session';
@@ -17,7 +18,6 @@ import { createSimBar } from './simbar';
 
 /** CSS px kept clear around the map at the sides; top / bottom follow the measured HUD. */
 const SIDE_PAD = 24;
-const DOCK_WIDTH = 350;
 
 /**
  * Battle simulator screen: the map, HUD and deck, plus simulator controls (speeds, single-step,
@@ -28,6 +28,7 @@ export function battleScreen(app: App, level: LevelDef): Screen {
   const canvas = h<HTMLCanvasElement>('canvas.stage');
   const renderer = new Renderer(canvas);
   const fx = new Fx();
+  fx.bodyOf = renderer.bodyOf;
   const overlay = h('div.overlay-layer');
   const root = h(`div.screen.battle${level.category === 'sandbox' ? '.is-sandbox' : ''}`);
   const session = new SimSession(level, app.content, { squad: loadSquad(app, level), onNotice: (m, k) => toast(m, k, 4000) });
@@ -40,6 +41,9 @@ export function battleScreen(app: App, level: LevelDef): Screen {
   /** Space taken by the HUD above / below the map (measured, so small screens get a bigger map). */
   let padTop = 72;
   let padBottom = 186;
+  let padLeft = SIDE_PAD;
+  /** Top-left corner of the cost plate: the map may pass beside it but not under it. */
+  let costBox = { x: 0, y: 0 };
   let clock = 0;
   let last = performance.now();
   let raf = 0;
@@ -103,7 +107,8 @@ export function battleScreen(app: App, level: LevelDef): Screen {
 
   root.append(
     canvas,
-    h('div.hud.hud-tl', h('button.sqbtn', { title: '菜单 (Esc)', onclick: () => openMenu(ctx) }, imgEl('gi:hamburger-menu')), dock.el),
+    h('div.hud.hud-tl', h('button.sqbtn', { title: '菜单 (Esc)', onclick: () => openMenu(ctx) }, imgEl('gi:hamburger-menu')), dock.button),
+    dock.el,
     hud.top,
     simbar.controls,
     hud.bossBar,
@@ -128,22 +133,32 @@ export function battleScreen(app: App, level: LevelDef): Screen {
     measure();
     layoutDirty = true;
   });
-  for (const el of [canvas, hud.bottom, simbar.timeline, simbar.controls]) ro.observe(el);
+  for (const el of [canvas, hud.bottom, simbar.timeline, simbar.controls, dock.el]) ro.observe(el);
 
   function measure(): void {
     const r = canvas.getBoundingClientRect();
     cssW = r.width;
     cssH = r.height;
-    padTop = Math.ceil(simbar.controls.offsetTop + simbar.controls.offsetHeight + 10);
-    padBottom = Math.ceil(r.bottom - hud.bottom.getBoundingClientRect().top + 8);
+    padTop = Math.ceil(simbar.controls.offsetTop + simbar.controls.offsetHeight + 4);
+    padBottom = Math.ceil(r.bottom - hud.deck.getBoundingClientRect().top + 4);
+    const cost = hud.cost.getBoundingClientRect();
+    costBox = { x: cost.left - r.left, y: cost.top - r.top };
+    // On phones the dock floats over the map; there is no room to push it aside.
+    const push = dock.open && r.width >= 900;
+    padLeft = push ? dock.el.offsetLeft + dock.el.offsetWidth + 14 : SIDE_PAD;
+    root.style.setProperty('--dock-right', `${push ? padLeft : 0}px`);
     root.style.setProperty('--hud-bottom', `${padBottom}px`);
   }
 
   function doLayout(): void {
     if (!cssW || !cssH) measure();
     renderer.maxDpr = QUALITY_DPR[prefs.quality];
-    const pad: [number, number, number, number] = [padTop, SIDE_PAD, padBottom, dock.open ? DOCK_WIDTH : SIDE_PAD];
-    renderer.layoutTo(session.battle.grid, cssW, cssH, pad);
+    renderer.ambient = prefs.quality !== 'low';
+    const { grid } = session.battle;
+    renderer.layoutTo(grid, cssW, cssH, [padTop, SIDE_PAD, padBottom, padLeft]);
+    if (renderer.playableRight(grid) > costBox.x && renderer.playableBottom(grid) > costBox.y) {
+      renderer.layoutTo(grid, cssW, cssH, [padTop, SIDE_PAD, cssH - costBox.y + 4, padLeft]);
+    }
     layoutDirty = false;
     renderDirty = true;
   }
@@ -258,17 +273,34 @@ export function battleScreen(app: App, level: LevelDef): Screen {
   for (const type of ['pointermove', 'pointerdown', 'pointerup', 'keydown'] as const) window.addEventListener(type, markDirty, { passive: true });
   const offImages = images.onReady(markDirty);
 
+  // Leaving the app (or the tab) pauses the battle.
+  const onHide = () => {
+    if (document.hidden && session.battle.status === 'running') session.paused = true;
+  };
+  document.addEventListener('visibilitychange', onHide);
+  keepScreenOn(true);
+
   hud.intro();
   raf = requestAnimationFrame(frame);
 
   return {
     el: root,
+    back() {
+      const veil = overlay.querySelector<HTMLElement>('.pause-veil');
+      if (veil) veil.dispatchEvent(new PointerEvent('pointerdown'));
+      else if (resultEl) ctx.exit();
+      else if (inspecting()) ctx.clearSelection();
+      else openMenu(ctx);
+      return true;
+    },
     destroy() {
       cancelAnimationFrame(raf);
       clearTimeout(resultTimer);
       ro.disconnect();
       input.destroy();
       offImages();
+      document.removeEventListener('visibilitychange', onHide);
+      keepScreenOn(false);
       for (const type of ['pointermove', 'pointerdown', 'pointerup', 'keydown'] as const) window.removeEventListener(type, markDirty);
     },
   };

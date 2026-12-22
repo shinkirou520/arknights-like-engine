@@ -7,6 +7,8 @@ import { CLASS_ORDER } from './components';
 export interface Screen {
   el: HTMLElement;
   destroy?(): void;
+  /** System back gesture / button; return true when handled. */
+  back?(): boolean;
 }
 
 export interface App {

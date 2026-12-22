@@ -1,7 +1,7 @@
 {
   "name": "arknights-like-engine",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "scripts": {
     "dev": "tsx server/index.ts --dev",
@@ -14,7 +14,8 @@
     "sim": "tsx scripts/sim.ts",
     "bench": "tsx scripts/bench.ts",
     "data:format": "tsx scripts/format-data.ts",
-    "data:check": "tsx scripts/format-data.ts --check"
+    "data:check": "tsx scripts/format-data.ts --check",
+    "android:build": "npm run build && cd android && ./gradlew assembleRelease"
   },
   "devDependencies": {
     "@types/node": "^26.6.3",

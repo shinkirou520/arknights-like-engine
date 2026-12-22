@@ -1,0 +1,32 @@
+/* ---------- snapshots ---------- */
+.snap-scroll { overflow: auto; }
+.snap-page { max-width: 980px; padding: 28px 36px 60px; display: flex; flex-direction: column; gap: 16px; transition: opacity .15s; }
+.snap-page.busy { opacity: .55; pointer-events: none; }
+.snap-head p { margin: 10px 0 0; font-size: 13px; line-height: 1.7; }
+.snap-create { display: flex; align-items: center; gap: 14px; padding: 14px 16px; }
+.snap-create .snap-name { flex: 1; height: 36px; font-size: 14px; font-family: var(--font-cjk); }
+.snap-count { font: 600 14px var(--latin); color: var(--muted); }
+.snap-count b { font-size: 22px; color: var(--text); }
+.snap-slots { display: flex; flex-direction: column; gap: 8px; }
+.snap-slot { display: grid; grid-template-columns: 44px 1fr auto auto; align-items: center; gap: 18px; padding: 12px 16px; background: rgba(24,26,30,.9); border: 1px solid var(--line); border-left: 3px solid var(--accent); }
+.snap-slot.empty { grid-template-columns: 44px 1fr; background: transparent; border: 1px dashed var(--line-2); border-left-width: 1px; color: var(--muted); }
+.snap-slot .idx { font: 700 26px var(--latin); color: rgba(255,255,255,.18); }
+.snap-slot:not(.empty) .idx { color: var(--accent); }
+.snap-title { font-size: 16px; font-weight: 700; outline: none; border-bottom: 1px dashed transparent; min-width: 60px; }
+.snap-title:hover, .snap-title:focus { border-bottom-color: var(--line-2); }
+.snap-time { font: 500 13px var(--latin); color: var(--muted); letter-spacing: .04em; }
+.snap-stats { display: flex; gap: 14px; font-size: 12px; color: var(--muted); align-items: baseline; }
+.snap-stats b { font: 700 18px var(--latin); color: var(--text); margin-right: 3px; }
+.snap-actions { display: flex; gap: 6px; }
+.snap-backup { display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-color: rgba(255,210,63,.35); }
+.snap-backup img { width: 26px; height: 26px; }
+.snap-backup > div { flex: 1; font-size: 13px; }
+.snap-io h5 { margin: 12px 0 10px; font-size: 13px; color: var(--muted); letter-spacing: .1em; display: flex; gap: 8px; align-items: center; }
+.snap-io h5 .latin { font-size: 11px; letter-spacing: .25em; color: #5c636c; }
+.snap-io-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.snap-io-row .muted { font-size: 12px; }
+.stage-node .tag.sandbox { position: absolute; right: 10px; top: 10px; font: 700 10px var(--latin); letter-spacing: .15em; border-left-color: var(--blue); }
+@media (max-width: 800px) {
+  .snap-slot { grid-template-columns: 34px 1fr; }
+  .snap-stats, .snap-actions { grid-column: 2; }
+}

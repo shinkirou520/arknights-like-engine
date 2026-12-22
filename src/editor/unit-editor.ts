@@ -1,3 +1,4 @@
+import { saveTextFile } from '../platform';
 import { effectInfo, effectTypes } from '../core/effects';
 import { loadContent, type Content, type RawEntry } from '../data/registry';
 import { EnemyDef, OperatorDef, STATUSES } from '../data/schema';
@@ -686,10 +687,10 @@ export function unitEditor(ctx: EditorCtx, kind: Kind): { el: HTMLElement; curre
     if (!valid) return;
     if (kind === 'operator') {
       const d = valid as OperatorDef;
-      const token = h<HTMLCanvasElement>('canvas.token', { width: 96, height: 96 });
+      const token = h<HTMLCanvasElement>('canvas.token', { width: 96, height: 114 });
       const paint = () => {
         const c = token.getContext('2d')!;
-        c.clearRect(0, 0, 96, 96);
+        c.clearRect(0, 0, 96, 114);
         c.drawImage(operatorSprite(d, 96), 0, 0);
       };
       paint();
@@ -762,12 +763,7 @@ export function unitEditor(ctx: EditorCtx, kind: Kind): { el: HTMLElement; curre
     } catch {
       text = `${JSON.stringify(draft, null, 2)}\n`;
     }
-    const blob = new Blob([text], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `${draft.id}.json`;
-    a.click();
-    URL.revokeObjectURL(a.href);
+    saveTextFile(`${draft.id}.json`, text);
   }
 
   const first = defs()[0];

@@ -166,7 +166,7 @@ export function snapshotScreen(app: App): Screen {
         : '',
       h(
         'section.snap-io',
-        h('h5', '导入 / 导出', h('span.latin', 'IMPORT · EXPORT')),
+        h('h5', '导入 / 导出'),
         h(
           'div.snap-io-row',
           h('label.btn', imgEl('gi:load'), '导入 JSON', fileInput),

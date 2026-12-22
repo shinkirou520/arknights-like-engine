@@ -1,0 +1,80 @@
+/* App frame: navigation rail for hub pages, top bar for full-screen tasks. */
+#app { position: fixed; inset: 0; z-index: 1; }
+.screen { position: absolute; inset: 0; display: flex; flex-direction: column; animation: fade .2s ease-out; }
+.screen.hub { flex-direction: row; }
+.hub-main { flex: 1; min-width: 0; min-height: 0; display: flex; padding: var(--sa-t) var(--sa-r) var(--sa-b) 0; }
+.hub-main > * { flex: 1; min-width: 0; min-height: 0; }
+
+/* ---------- rail ---------- */
+.rail { width: 196px; flex: none; display: flex; flex-direction: column; padding: calc(20px + var(--sa-t)) 0 calc(16px + var(--sa-b)) var(--sa-l); background: rgba(12,14,18,.92); border-right: 1px solid var(--line); z-index: 2; box-sizing: content-box; }
+.logo { display: flex; align-items: center; gap: 12px; text-decoration: none; color: inherit; }
+.logo .mark { width: 36px; height: 36px; flex: none; background: linear-gradient(180deg, #ffe07a, #ffc928); clip-path: polygon(0 0, 100% 0, 100% 70%, 70% 100%, 0 100%); display: grid; place-items: center; }
+.logo .mark img { width: 23px; height: 23px; }
+.rail .logo { padding: 0 20px; margin-bottom: 26px; }
+.rail-items { display: flex; flex-direction: column; gap: 2px; }
+.rail-items button { all: unset; position: relative; cursor: pointer; display: flex; align-items: center; gap: 14px; height: 48px; padding: 0 20px; color: var(--text-2); transition: background .12s, color .12s; }
+.rail-items img { width: 22px; height: 22px; opacity: .62; transition: opacity .12s; }
+.rail-items .zh { font-size: 16px; font-weight: 600; letter-spacing: .08em; }
+.rail-items button:hover { background: rgba(255,255,255,.04); }
+.rail-items button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.rail-items button.on { color: #fff; background: linear-gradient(90deg, rgba(255,210,63,.16), transparent 85%); }
+.rail-items button.on img { opacity: 1; }
+.rail-items button.on::before { content: ''; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; background: var(--accent); }
+.rail-foot { margin-top: auto; padding: 0 20px; font-size: 11px; color: #636c78; line-height: 1.5; }
+.mode { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 7px; white-space: nowrap; margin-bottom: 6px; }
+.mode i { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+.mode.local i { background: var(--blue); }
+
+/* ---------- top bar ---------- */
+.appbar { display: flex; align-items: center; gap: 14px; height: 60px; padding: 0 calc(20px + var(--sa-r)) 0 calc(20px + var(--sa-l)); border-bottom: 1px solid var(--line); background: rgba(12,14,18,.94); flex: none; }
+.appbar .spacer { flex: 1; }
+.appbar .mode { margin: 0; }
+.appbar .back { all: unset; cursor: pointer; width: 40px; height: 40px; display: grid; place-items: center; background: var(--panel-2); border: 1px solid var(--line-2); }
+.appbar .back:hover { border-color: var(--accent); }
+.appbar .back img { width: 20px; height: 20px; transform: rotate(90deg); }
+
+.issues { border: 1px solid rgba(234,74,80,.5); background: rgba(48,16,19,.92); padding: 8px 14px; font-size: 12px; }
+.issues summary, .issues h4 { margin: 0; color: #ffb3b6; cursor: pointer; font-size: 13px; }
+.issues pre { margin: 2px 0 10px; white-space: pre-wrap; font-size: 12px; color: #ffd6d7; }
+
+/* ---------- phones, landscape: icon rail ---------- */
+@media (max-height: 560px) {
+  .rail { width: 62px; padding-top: calc(8px + var(--sa-t)); padding-bottom: calc(6px + var(--sa-b)); }
+  .rail .logo { padding: 0; justify-content: center; margin-bottom: 6px; }
+  .rail .logo .title-block, .rail-foot { display: none; }
+  .logo .mark { width: 30px; height: 30px; }
+  .logo .mark img { width: 19px; height: 19px; }
+  .rail-items { flex: 1; justify-content: space-evenly; gap: 0; }
+  .rail-items button { flex-direction: column; justify-content: center; gap: 2px; padding: 0; height: auto; flex: 1; max-height: 58px; }
+  .rail-items img { width: 21px; height: 21px; }
+  .rail-items .zh { font-size: 11px; letter-spacing: 0; font-weight: 500; }
+  .appbar { height: 44px; }
+  .appbar .back { width: 36px; height: 34px; }
+  .appbar .title-block .en { display: none; }
+}
+
+/* ---------- phones, portrait: bottom tabs ---------- */
+@media (max-width: 700px) and (orientation: portrait) {
+  .screen.hub { flex-direction: column-reverse; }
+  .rail { width: auto; flex-direction: row; padding: 0 0 var(--sa-b); border-right: none; border-top: 1px solid var(--line); }
+  .rail .logo, .rail-foot { display: none; }
+  .rail-items { flex: 1; flex-direction: row; }
+  .rail-items button { flex: 1; flex-direction: column; justify-content: center; gap: 2px; padding: 0; height: 56px; }
+  .rail-items .zh { font-size: 11px; letter-spacing: 0; }
+  .rail-items button.on::before { left: 20%; right: 20%; top: 0; bottom: auto; width: auto; height: 2px; }
+  .hub-main { padding-bottom: 0; padding-left: 0; }
+}
+
+/* ---------- manual ---------- */
+@media (max-height: 560px) {
+  .manual { grid-template-columns: 132px 1fr; }
+  .manual-toc { padding: 8px 0; overflow: auto; }
+  .manual-toc button { padding: 8px 12px; font-size: 13px; }
+  .manual-body { padding: 14px 22px 40px; font-size: 13px; }
+}
+@media (max-width: 700px) and (orientation: portrait) {
+  .manual { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  .manual-toc { flex-direction: row; overflow-x: auto; padding: 0; border-right: none; border-bottom: 1px solid var(--line); }
+  .manual-toc button { white-space: nowrap; border-left: none; }
+  .manual-body { padding: 16px; }
+}

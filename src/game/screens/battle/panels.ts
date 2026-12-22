@@ -1,6 +1,7 @@
 import { RETREAT_REFUND } from '../../../core/battle';
 import type { EnemyUnit, OperatorUnit } from '../../../core/units';
 import type { OperatorDef, SkillDef } from '../../../data/schema';
+import { haptic } from '../../../platform';
 import { h } from '../../../ui/dom';
 import { CLASS_ICON, CLASS_NAME, enemyIcon, imgEl, opPortrait, skillIcon, STAT_ICON, UI_ICON } from '../../../ui/icons';
 import { rangeMini, skillMeta, stars } from '../../components';
@@ -98,7 +99,11 @@ export function createPanels(ctx: BattleCtx): Panels {
   }
 
   function useSkill(): void {
-    if (ctx.sel.op !== undefined && session.activateSkill(ctx.sel.op)) ctx.sel.op = undefined;
+    if (ctx.sel.op === undefined) return;
+    if (session.activateSkill(ctx.sel.op)) {
+      haptic('confirm');
+      ctx.sel.op = undefined;
+    } else haptic('reject');
   }
 
   function retreatSelected(): void {

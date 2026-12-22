@@ -48,7 +48,7 @@ export function showResult(ctx: BattleCtx, onExport: () => void): HTMLElement {
     ),
     h(
       'div.r',
-      h('h4', '作战记录', h('span.latin', 'BATTLE RECORD')),
+      h('h4', '作战记录'),
       h(
         'div.statlist',
         rows.length
@@ -104,7 +104,7 @@ export function openMenu(ctx: BattleCtx): void {
     'div.pause-veil',
     h(
       'div.box.panel',
-      h('div.title-block', h('span.zh', '暂停'), h('span.en', 'Paused')),
+      h('h2', '已暂停'),
       h('div.rule'),
       h('button.btn', { onclick: close }, '继续'),
       h('button.btn', { onclick: () => (veil.remove(), ctx.seek(0), (session.paused = wasPaused)) }, '从头回放（保留指令）'),

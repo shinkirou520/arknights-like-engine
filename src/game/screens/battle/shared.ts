@@ -131,16 +131,6 @@ export function clockText(seconds: number): string {
   return `${String(m).padStart(2, '0')}:${r.toFixed(1).padStart(4, '0')}`;
 }
 
-/** Download a JSON value as a file. */
-export function downloadJson(name: string, data: unknown): void {
-  const blob = new Blob([`${JSON.stringify(data, null, 2)}\n`], { type: 'application/json' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-}
-
 export function dateStamp(): string {
   const d = new Date();
   const p = (n: number) => String(n).padStart(2, '0');

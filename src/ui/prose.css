@@ -1,0 +1,16 @@
+/* ---------- manual ---------- */
+.manual { display: grid; grid-template-columns: 200px 1fr; min-height: 0; }
+.manual-toc { border-right: 1px solid var(--line); padding: 18px 0; display: flex; flex-direction: column; background: rgba(12,13,15,.5); }
+.manual-toc button { all: unset; cursor: pointer; padding: 9px 20px; font-size: 14px; border-left: 3px solid transparent; }
+.manual-toc button:hover { background: rgba(255,255,255,.03); }
+.manual-toc button.on { border-left-color: var(--accent); color: var(--accent); background: rgba(255,210,63,.06); }
+.manual-body { overflow: auto; padding: 24px 44px 60px; max-width: 980px; line-height: 1.8; color: var(--text-2); }
+.md h2, .manual-body h2 { color: var(--text); font-size: 24px; margin: 0 0 14px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.md h3, .manual-body h3 { color: var(--text); margin: 18px 0 8px; }
+.md code, .manual-body code { background: #22262b; padding: 1px 6px; color: var(--accent); font-size: 12.5px; word-break: break-word; }
+.md pre, .manual-body pre { background: #0f1113; border: 1px solid var(--line); padding: 12px 14px; overflow: auto; }
+.md pre code, .manual-body pre code { background: none; padding: 0; color: #d7dde4; }
+.md b, .manual-body b { color: var(--text); }
+.md ul, .manual-body ul { padding-left: 22px; }
+.md table, .manual-body table { border-collapse: collapse; margin: 8px 0; }
+.md td, .md th, .manual-body td, .manual-body th { border: 1px solid var(--line); padding: 4px 10px; }

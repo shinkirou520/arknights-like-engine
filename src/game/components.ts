@@ -15,14 +15,13 @@ export function diamonds(n: number, of = 3): HTMLElement {
 }
 
 /** Large squad / archive card. */
-export function opCard(def: OperatorDef, opts: { selected?: boolean; order?: number; focus?: boolean; onClick?: () => void } = {}): HTMLElement {
+export function opCard(def: OperatorDef, opts: { onClick?: () => void } = {}): HTMLElement {
   return h(
-    `div.opcard.r${def.rarity}${opts.selected ? '.selected' : ''}${opts.focus ? '.focus' : ''}`,
+    `div.opcard.r${def.rarity}`,
     { style: { '--oc': def.color ?? '#777' }, onclick: opts.onClick, title: def.name },
     imgEl(opIcon(def), '#ffffff', 'art'),
     h('div.cls', imgEl(CLASS_ICON[def.class])),
     stars(def.rarity),
-    opts.order ? h('div.order', String(opts.order)) : null,
     h('div.foot', h('div.name', def.name), h('div.sub', h('span', CLASS_NAME[def.class]), h('span.num', `COST ${def.cost}`))),
   );
 }
@@ -104,13 +103,13 @@ export function opDetail(def: OperatorDef, skillIndex: number, onSkill?: (i: num
       ),
     ),
     def.description ? h('div.sec', h('div.desc', def.description)) : null,
-    h('div.sec', h('h5', '属性', h('span.latin', 'ATTRIBUTES')), statGrid(def)),
-    h('div.sec', h('h5', '攻击范围', h('span.latin', 'RANGE')), rangeMini(def.range)),
-    def.talents.length ? h('div.sec', h('h5', '天赋', h('span.latin', 'TALENT')), talentList(def.talents)) : null,
+    h('div.sec', h('h5', '属性'), statGrid(def)),
+    h('div.sec', h('h5', '攻击范围'), rangeMini(def.range)),
+    def.talents.length ? h('div.sec', h('h5', '天赋'), talentList(def.talents)) : null,
     def.skills.length
       ? h(
           'div.sec',
-          h('h5', '技能', h('span.latin', 'SKILL')),
+          h('h5', '技能'),
           def.skills.map((s, i) => skillCard(s, i, i === skillIndex, onSkill ? () => onSkill(i) : undefined)),
         )
       : null,

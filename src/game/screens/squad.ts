@@ -1,85 +1,123 @@
 import type { SquadMember } from '../../core/battle';
 import type { LevelDef, OperatorClass, OperatorDef } from '../../data/schema';
+import { haptic } from '../../platform';
 import { h, toast } from '../../ui/dom';
-import { CLASS_ICON, CLASS_NAME, imgEl } from '../../ui/icons';
+import { CLASS_ICON, CLASS_NAME, imgEl, opIcon } from '../../ui/icons';
 import { availableOperators, loadSquad, saveSquad, stageHash, type App, type Screen } from '../app';
 import { CLASS_ORDER, levelCode, levelTitle, opCard, opDetail } from '../components';
 import { appBar } from './shell';
 
-/** Card grid with class filter chips + detail panel. Shared by the squad screen and the archive. */
+/**
+ * Class filter, card grid and detail panel, shared by the squad screen and the archive.
+ * Cards are built once; selecting only patches classes, so tapping stays instant on phones.
+ */
 export function operatorBrowser(
   ops: OperatorDef[],
   opts: {
-    isSelected?: (d: OperatorDef) => number;
+    /** 1-based position in the squad, 0 = not picked. */
+    orderOf?: (d: OperatorDef) => number;
     onToggle?: (d: OperatorDef) => void;
     skillOf?: (d: OperatorDef) => number;
     onSkill?: (d: OperatorDef, i: number) => void;
   },
-): { left: HTMLElement; right: HTMLElement; refresh(): void } {
+): { filters: HTMLElement; grid: HTMLElement; detail: HTMLElement; refresh(): void; focus(d: OperatorDef): void } {
   let filter: OperatorClass | 'all' = 'all';
-  let focus: OperatorDef | undefined = ops[0];
+  let focused: OperatorDef | undefined = ops[0];
+  let detailKey = '';
   const grid = h('div.grid-cards');
-  const right = h('aside.opdetail');
-  const chips = h('div.filters');
+  const detail = h('aside.opdetail');
+  const filters = h('div.filters');
 
-  const renderChips = () => {
-    const classes = CLASS_ORDER.filter((c) => ops.some((o) => o.class === c));
-    chips.replaceChildren(
-      h(`span.chip${filter === 'all' ? '.on' : ''}`, { onclick: () => ((filter = 'all'), refresh()) }, '全部'),
-      ...classes.map((c) =>
-        h(`span.chip${filter === c ? '.on' : ''}`, { onclick: () => ((filter = c), refresh()) }, imgEl(CLASS_ICON[c]), CLASS_NAME[c]),
-      ),
-    );
-  };
+  const cards = ops.map((d) => {
+    const order = h('div.order', { hidden: true });
+    const el = opCard(d, {
+      onClick: () => {
+        haptic('tick');
+        focused = d;
+        opts.onToggle?.(d);
+        refresh();
+      },
+    });
+    el.appendChild(order);
+    return { d, el, order };
+  });
+  grid.append(...cards.map((c) => c.el));
+
+  const chips: { key: OperatorClass | 'all'; el: HTMLElement }[] = [
+    { key: 'all' as const, el: h('button.chip.all', '全部') },
+    ...CLASS_ORDER.filter((c) => ops.some((o) => o.class === c)).map((c) => ({
+      key: c,
+      el: h('button.chip', { title: CLASS_NAME[c] }, imgEl(CLASS_ICON[c]), h('span', CLASS_NAME[c])),
+    })),
+  ];
+  for (const c of chips) c.el.onclick = () => ((filter = c.key), refresh());
+  filters.append(...chips.map((c) => c.el));
 
   function refresh(): void {
-    renderChips();
-    grid.replaceChildren(
-      ...ops
-        .filter((o) => filter === 'all' || o.class === filter)
-        .map((d) => {
-          const order = opts.isSelected?.(d) ?? 0;
-          return opCard(d, {
-            selected: order > 0,
-            order,
-            focus: d === focus,
-            onClick: () => {
-              focus = d;
-              opts.onToggle?.(d);
-              refresh();
-            },
-          });
-        }),
+    for (const c of chips) c.el.classList.toggle('on', c.key === filter);
+    for (const c of cards) {
+      const n = opts.orderOf?.(c.d) ?? 0;
+      c.el.hidden = filter !== 'all' && c.d.class !== filter;
+      c.el.classList.toggle('selected', n > 0);
+      c.el.classList.toggle('focus', c.d === focused);
+      c.order.hidden = n === 0;
+      c.order.textContent = String(n);
+    }
+    const skill = focused ? (opts.skillOf?.(focused) ?? 0) : 0;
+    const key = `${focused?.id}:${skill}`;
+    if (key === detailKey) return;
+    const sameOp = detailKey.startsWith(`${focused?.id}:`);
+    detailKey = key;
+    const f = focused;
+    detail.replaceChildren(
+      f ? opDetail(f, skill, opts.onSkill ? (i) => (haptic('tick'), opts.onSkill!(f, i), refresh()) : undefined) : h('p.muted', { style: 'padding:20px' }, '没有干员'),
     );
-    right.replaceChildren(
-      focus
-        ? opDetail(focus, opts.skillOf?.(focus) ?? 0, opts.onSkill ? (i) => (opts.onSkill!(focus!, i), refresh()) : undefined)
-        : h('p.muted', { style: 'padding:20px' }, '没有干员'),
-    );
+    if (!sameOp) detail.scrollTop = 0;
   }
   refresh();
-  return { left: h('div.left', chips, grid), right, refresh };
+  return {
+    filters,
+    grid,
+    detail,
+    refresh,
+    focus(d) {
+      focused = d;
+      refresh();
+    },
+  };
 }
 
 export function squadScreen(app: App, level: LevelDef): Screen {
   const ops = availableOperators(app, level);
+  const byId = new Map(ops.map((d) => [d.id, d]));
   let squad: SquadMember[] = loadSquad(app, level);
   const count = h('div.count');
-  const start = h<HTMLButtonElement>('button.btn.primary.big', { onclick: () => begin() }, h('span.zh', '开始作战'), h('span.en', 'MISSION START'));
+  const slots = h('div.squad-slots');
+  const start = h<HTMLButtonElement>('button.btn.primary.big', { onclick: () => begin() }, h('span.zh', '开始模拟'), h('span.en', 'Deploy'));
 
   const update = () => {
-    count.replaceChildren(String(squad.length), h('small', ` / ${level.squadSize}`));
+    count.replaceChildren(String(squad.length), h('small', `/${level.squadSize}`));
     start.disabled = squad.length === 0;
+    slots.replaceChildren(
+      ...Array.from({ length: level.squadSize }, (_, i) => {
+        const d = squad[i] && byId.get(squad[i].id);
+        return d
+          ? h('button.slot', { style: { '--oc': d.color ?? '#777' }, title: d.name, onclick: () => browser.focus(d) }, imgEl(opIcon(d)))
+          : h('span.slot.empty');
+      }),
+    );
     saveSquad(level, squad);
   };
 
   const browser = operatorBrowser(ops, {
-    isSelected: (d) => squad.findIndex((m) => m.id === d.id) + 1,
+    orderOf: (d) => squad.findIndex((m) => m.id === d.id) + 1,
     onToggle: (d) => {
       const i = squad.findIndex((m) => m.id === d.id);
       if (i >= 0) squad.splice(i, 1);
-      else if (squad.length >= level.squadSize) toast(`编队已满（最多 ${level.squadSize} 人）`, 'error');
-      else squad.push({ id: d.id, skill: 0 });
+      else if (squad.length >= level.squadSize) {
+        haptic('reject');
+        toast(`编队已满（最多 ${level.squadSize} 人）`, 'error');
+      } else squad.push({ id: d.id, skill: 0 });
       update();
     },
     skillOf: (d) => squad.find((m) => m.id === d.id)?.skill ?? 0,
@@ -99,17 +137,13 @@ export function squadScreen(app: App, level: LevelDef): Screen {
 
   update();
   const el = h(
-    'div.screen',
-    appBar(app, [
-      h('button.btn.sm', { onclick: () => app.go(stageHash(level)) }, '‹ 返回'),
-      h('div.title-block.sm', h('span.zh', `编队 · ${levelCode(level)} ${levelTitle(level)}`), h('span.en', 'Squad')),
-    ]),
-    h('div.squad', browser.left, browser.right),
+    'div.screen.squad-screen',
+    appBar({ back: () => app.go(stageHash(level)), zh: `编队 · ${levelCode(level)} ${levelTitle(level)}`, en: 'Squad' }),
+    h('div.roster', browser.filters, browser.grid, browser.detail),
     h(
-      'div.squad-bar',
-      h('div.title-block.sm', h('span.zh', '已选干员'), h('span.en', 'SELECTED')),
+      'footer.squad-bar',
       count,
-      h('div', { style: 'flex:1' }),
+      slots,
       h('button.btn', { onclick: () => ((squad = []), update(), browser.refresh()) }, '清空'),
       h(
         'button.btn',
@@ -125,5 +159,5 @@ export function squadScreen(app: App, level: LevelDef): Screen {
       start,
     ),
   );
-  return { el };
+  return { el, back: () => (app.go(stageHash(level)), true) };
 }
